@@ -1,0 +1,411 @@
+/* ==========================================================================
+   UniTU Main Hub Page Styles & Animations
+   ========================================================================== */
+
+.hub-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.hub-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 38px;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.hub-nav-link:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.hub-main {
+  flex: 1 0 auto;
+  padding-block: 1.75rem 3.25rem;
+}
+
+/* ==================== HERO ==================== */
+.hub-hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1.75rem;
+  align-items: center;
+  padding: 2rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(620px circle at 10% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 60%),
+    radial-gradient(480px circle at 95% 100%, color-mix(in srgb, var(--ok) 12%, transparent), transparent 62%),
+    var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hub-hero {
+    animation: view-reveal 0.5s var(--ease-smooth) both;
+  }
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-block-end: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--brand);
+}
+
+.hub-hero-copy h1 {
+  margin: 0 0 0.7rem;
+  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  scroll-margin-top: 5.5rem;
+}
+
+.hub-hero-desc {
+  margin: 0 0 1.35rem;
+  color: var(--text-muted);
+  font-size: 1rem;
+  max-inline-size: 60ch;
+}
+
+.hub-hero-actions {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.arrow-glide {
+  display: inline-block;
+  transition: transform 0.3s var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:hover .arrow-glide,
+  .subject-card-cta:hover .arrow-glide {
+    transform: translateX(4px);
+  }
+}
+
+.hub-hero-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-alt) 78%, transparent);
+  border: 1px solid var(--border);
+}
+
+/* Animated SVG Progress Ring */
+.gauge-wrap {
+  position: relative;
+  inline-size: 128px;
+  block-size: 128px;
+  display: grid;
+  place-items: center;
+}
+
+.ring-svg {
+  transform: rotate(-90deg);
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 10;
+}
+
+.ring-fill {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 314.16;
+  stroke-dashoffset: 314.16;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring-fill {
+    transition: stroke-dashoffset 0.9s var(--ease-smooth);
+  }
+}
+
+.ring-center {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.ring-center strong {
+  font-size: 1.55rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.ring-center span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.hub-stat-list {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+}
+
+.hub-stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.6rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-stat-item strong {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.hub-stat-item span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* ==================== SUBJECTS SECTION ==================== */
+.hub-section {
+  margin-block-start: 2.25rem;
+  scroll-margin-top: 5.5rem;
+}
+
+.hub-section h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.hub-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-block-end: 1.15rem;
+}
+
+.hub-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.hub-search-box input {
+  min-inline-size: min(290px, 100%);
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 2px;
+}
+
+.seg-btn {
+  min-block-size: 36px;
+  padding: 0.3rem 0.8rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--brand);
+  box-shadow: var(--shadow-sm);
+}
+
+.subjects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 1.1rem;
+}
+
+.subject-card {
+  --card-accent: var(--card-accent-light, var(--brand));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.35rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-block-start: 4px solid var(--card-accent);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.22s ease, box-shadow 0.25s ease;
+
+  @media (prefers-color-scheme: dark) {
+    --card-accent: var(--card-accent-dark, var(--brand));
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --card-accent: light-dark(var(--card-accent-light, var(--brand-light)), var(--card-accent-dark, var(--brand-dark)));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .subject-card.is-ready {
+    transition: border-color 0.22s ease, box-shadow 0.25s ease, transform 0.42s var(--ease-spring);
+  }
+  .subject-card.is-ready:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--card-accent);
+  }
+}
+
+.subject-card.is-planned {
+  opacity: 0.82;
+  border-style: dashed;
+  border-block-start-style: solid;
+}
+
+.subject-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.subject-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--card-accent) 14%, transparent);
+  color: var(--card-accent);
+}
+
+.subject-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.subject-desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.subject-features {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.subject-progress {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+}
+
+.subject-progress-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.subject-progress progress {
+  accent-color: var(--card-accent);
+}
+
+.subject-footer {
+  margin-block-start: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-block-start: 0.4rem;
+}
+
+.subject-card-cta {
+  width: 100%;
+  background: var(--card-accent);
+  color: #ffffff;
+}
+
+.subject-card-cta:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--card-accent) 32%, transparent);
+}
+
+.guide-steps {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.94rem;
+}
+
+.guide-steps code {
+  padding: 0.1rem 0.38rem;
+  border-radius: 5px;
+  background: var(--surface-alt);
+  font-size: 0.86rem;
+}
+
+@media (max-width: 920px) {
+  .hub-hero {
+    grid-template-columns: 1fr;
+    padding: 1.45rem;
+  }
+  .hub-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .subjects-grid {
+    grid-template-columns: 1fr;
+  }
+  .readiness-pill {
+    display: none;
+  }
+}

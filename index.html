@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = saved || "light dark";
+    } catch {}
+  </script>
+  <title>UniTU | Cổng Ôn Thi Đại Học</title>
+  <link rel="stylesheet" href="shared/base.css">
+  <link rel="stylesheet" href="home.css">
+  <script defer src="shared/core.js"></script>
+  <script defer src="subjects.js"></script>
+  <script defer src="home.js"></script>
+</head>
+<body>
+  <div class="scroll-progress-bar" aria-hidden="true"></div>
+  <a href="#main-heading" class="skip-link visually-hidden">Chuyển đến danh sách môn học</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html" aria-current="page">
+        <span class="brand-mark" aria-hidden="true">U</span>
+        <span class="brand-text">
+          <span class="brand-title">UniTU</span>
+          <span class="brand-sub">Cổng tổng hợp ôn thi đại học</span>
+        </span>
+      </a>
+
+      <nav class="hub-nav" aria-label="Điều hướng chính UniTU">
+        <a class="hub-nav-link" href="#subjects-section">Môn học</a>
+        <a class="hub-nav-link" href="./cnxh-kh/index.html">CNXH KH · ML018</a>
+        <a class="hub-nav-link" href="https://github.com/IsoumaNaN/UniTU" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="readiness-pill">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span id="hub-header-progress">0/347 thuộc</span>
+        </div>
+        <button type="button" class="icon-btn" id="open-settings-btn" aria-label="Mở cài đặt giao diện">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="btn-label-desktop">Cài đặt</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container hub-main">
+    <!-- Hero Portal -->
+    <section class="hub-hero" aria-labelledby="main-heading">
+      <div class="hub-hero-copy">
+        <span class="eyebrow">UNITU · REPOSITORY ÔN THI ĐẠI HỌC</span>
+        <h1 id="main-heading" tabindex="-1">Tổng hợp web ôn thi cuối kỳ các môn đại học</h1>
+        <p class="hub-hero-desc">
+          Mỗi môn học là một trang con độc lập với trắc nghiệm tương tác, thi thử chấm thang 10,
+          flashcard lật thẻ 3D và bảng mẹo ghi nhớ. Tiến độ ôn tập của tất cả môn được tự động đồng bộ về đây.
+        </p>
+        <div class="hub-hero-actions">
+          <a class="btn btn-primary btn-lg" href="./cnxh-kh/index.html">
+            <span>Vào ôn ngay: CNXH Khoa học (ML018)</span>
+            <span class="arrow-glide" aria-hidden="true">→</span>
+          </a>
+          <a class="btn btn-secondary btn-lg" href="#subjects-section">Xem tất cả môn học</a>
+        </div>
+      </div>
+
+      <div class="hub-hero-panel">
+        <div class="gauge-wrap">
+          <svg class="ring-svg" viewBox="0 0 120 120" width="128" height="128" role="img" aria-label="Tỉ lệ hoàn thành tổng các môn">
+            <circle class="ring-track" cx="60" cy="60" r="50" />
+            <circle class="ring-fill" id="hub-ring-fill" cx="60" cy="60" r="50" />
+          </svg>
+          <div class="ring-center">
+            <strong id="hub-ring-pct">0%</strong>
+            <span>Tổng thuộc</span>
+          </div>
+        </div>
+        <div class="hub-stat-list">
+          <div class="hub-stat-item">
+            <strong id="hub-stat-ready">1</strong>
+            <span>Môn sẵn sàng</span>
+          </div>
+          <div class="hub-stat-item">
+            <strong id="hub-stat-questions">347</strong>
+            <span>Tổng câu hỏi</span>
+          </div>
+          <div class="hub-stat-item">
+            <strong id="hub-stat-mastered">0</strong>
+            <span>Câu đã thuộc</span>
+          </div>
+          <div class="hub-stat-item">
+            <strong id="hub-stat-exams">0</strong>
+            <span>Lần thi thử</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Subject Directory -->
+    <section id="subjects-section" class="hub-section" aria-labelledby="subjects-heading">
+      <div class="hub-section-head">
+        <div>
+          <h2 id="subjects-heading">Danh mục học phần</h2>
+          <p class="muted-text">Chọn môn có sẵn tài liệu để vào trang ôn tập chuyên sâu.</p>
+        </div>
+
+        <search class="hub-filter-bar">
+          <div class="hub-search-box">
+            <label for="hub-search-input" class="visually-hidden">Tìm môn học theo tên hoặc mã học phần</label>
+            <input type="search" id="hub-search-input" placeholder="Tìm tên môn, mã môn (VD: ML018, CNXH)..." autocomplete="off">
+          </div>
+          <div class="segmented" role="group" aria-label="Lọc trạng thái môn học">
+            <button type="button" class="seg-btn" data-hub-filter="all" aria-pressed="true">Tất cả</button>
+            <button type="button" class="seg-btn" data-hub-filter="ready" aria-pressed="false">Đã sẵn sàng</button>
+            <button type="button" class="seg-btn" data-hub-filter="planned" aria-pressed="false">Dự kiến</button>
+          </div>
+        </search>
+      </div>
+
+      <div class="subjects-grid stagger-group" id="subjects-grid"></div>
+      <p id="subjects-empty" class="muted-text" hidden>Không tìm thấy môn học nào khớp từ khóa bạn nhập.</p>
+    </section>
+
+    <!-- Highlights & How to extend UniTU -->
+    <section class="hub-section" aria-labelledby="guide-heading">
+      <h2 id="guide-heading">Cấu trúc repo UniTU &amp; Cách thêm môn mới</h2>
+      <div class="accordion-list">
+        <details open>
+          <summary>Cách mở rộng UniTU cho các môn học kỳ tới (Deploy GitHub Pages cực gọn)</summary>
+          <div class="details-body">
+            <ol class="guide-steps">
+              <li>Tạo thư mục con cho môn mới ngay cạnh <code>cnxh-kh/</code> (ví dụ: <code>triet-hoc/index.html</code>), tái sử dụng chung <code>../shared/base.css</code> và <code>../shared/core.js</code>.</li>
+              <li>Mở file <code>subjects.js</code>, cập nhật <code>status: "ready"</code>, đường dẫn <code>href</code>, số lượng câu hỏi và <code>storageKey</code> riêng cho môn đó.</li>
+              <li>Push toàn bộ thư mục lên repo <strong>IsoumaNaN/UniTU</strong> và bật <em>Settings → Pages → Branch main / root</em> để truy cập online trên cả máy tính lẫn điện thoại.</li>
+            </ol>
+          </div>
+        </details>
+        <details>
+          <summary>Tính năng dùng chung trên toàn bộ hệ thống UniTU</summary>
+          <div class="details-body">
+            <ul class="guide-steps">
+              <li><strong>Đồng bộ giao diện Sáng / Tối</strong>: Cài đặt màu nền và cỡ chữ tự động đồng bộ xuyên suốt giữa trang chủ UniTU và mọi trang con.</li>
+              <li><strong>Chuyển trang mượt mà</strong>: Hỗ trợ View Transitions giữa trang chủ và từng môn học, kèm hiệu ứng nhấn đàn hồi &amp; tôn trọng cài đặt giảm chuyển động (<code>prefers-reduced-motion</code>).</li>
+              <li><strong>Hoạt động 100% offline</strong>: Không cần backend hay build step — mở trực tiếp bằng file hoặc GitHub Pages đều chạy tức thì.</li>
+            </ul>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>UniTU</strong> · Cổng ôn thi đại học cá nhân — IsoumaNaN</p>
+      <p class="muted-text">Tĩnh 100% · Sẵn sàng GitHub Pages · Tiến độ lưu cục bộ.</p>
+    </div>
+  </footer>
+
+  <!-- Shared Settings Dialog -->
+  <dialog id="settings-dialog" class="modal-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="modal-header">
+      <h2 id="settings-title">Cài đặt UniTU</h2>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" aria-label="Đóng hộp thoại cài đặt">✕</button>
+      </form>
+    </div>
+    <div class="modal-body">
+      <fieldset class="fieldset-group">
+        <legend>Chế độ màu giao diện (đồng bộ tất cả môn)</legend>
+        <div class="theme-radios">
+          <label class="theme-option">
+            <input type="radio" name="theme-pref" value="system">
+            <span class="theme-opt-title">Theo hệ thống</span>
+            <span class="theme-opt-sub" id="system-scheme-label">Đang: Sáng</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme-pref" value="light">
+            <span class="theme-opt-title">Sáng (Giấy ấm)</span>
+            <span class="theme-opt-sub">Dễ đọc ban ngày</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme-pref" value="dark">
+            <span class="theme-opt-title">Tối (Dịu mắt)</span>
+            <span class="theme-opt-sub">Ôn khuya đỡ mỏi mắt</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="fieldset-group">
+        <legend>Cỡ chữ học tập mặc định</legend>
+        <div class="font-size-radios">
+          <label class="check-pill">
+            <input type="radio" name="font-size" value="sm">
+            <span>Nhỏ</span>
+          </label>
+          <label class="check-pill">
+            <input type="radio" name="font-size" value="md" checked>
+            <span>Vừa (mặc định)</span>
+          </label>
+          <label class="check-pill">
+            <input type="radio" name="font-size" value="lg">
+            <span>Lớn</span>
+          </label>
+        </div>
+      </fieldset>
+    </div>
+    <form method="dialog" class="modal-footer">
+      <button type="submit" class="btn btn-primary">Xong</button>
+    </form>
+  </dialog>
+
+  <div id="live-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

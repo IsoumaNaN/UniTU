@@ -1,0 +1,5 @@
+# Raw local study source files (already extracted into cnxh-kh/data/)
+*.pdf
+*.docx
+.DS_Store
+Thumbs.db

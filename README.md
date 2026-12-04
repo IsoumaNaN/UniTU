@@ -18,6 +18,13 @@ UniTU/
     └── data/
         ├── mcq.js      # 199 câu trắc nghiệm (từ file PDF 200 câu, khuyết Câu 68)
         └── qa.js       # 148 câu Hỏi–Đáp nhanh (từ file DOCX ML018 Trần Hồng Trang)
+└── nhap-mon-ai/        # Trang Sub môn Nhập môn Trí tuệ nhân tạo (CT190 — ĐH Cần Thơ)
+    ├── index.html
+    ├── ai.css / ai.js
+    └── data/
+        ├── diagrams.js # 25 sơ đồ SVG (đồ thị, cây Minimax/Alpha-Beta, bản đồ, 8-puzzle, 4-Hậu, CSP)
+        ├── mcq.js      # 80 câu trắc nghiệm (52 câu Đề thi thử CK II gốc + 28 bài tập tài liệu 77 trang) & 10 bài giải mẫu
+        └── qa.js       # 90 thẻ Flashcard Hỏi–Đáp & Điền khuyết chia 6 chương
 ```
 
 ## Cách chạy

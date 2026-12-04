@@ -22,6 +22,26 @@ window.UNITU_SUBJECTS = [
     features: ["Trắc nghiệm 199 câu", "Thi thử thang 10", "Flashcard 3D", "Bảng mẹo con số"]
   },
   {
+    id: "nhap-mon-ai",
+    code: "CT190",
+    name: "Nhập môn Trí tuệ nhân tạo",
+    shortName: "Nhập môn AI",
+    group: "Công nghệ thông tin",
+    status: "ready",
+    href: "./nhap-mon-ai/index.html",
+    accent: "#0f52ba",
+    accentDark: "#56b4ff",
+    description: "Trọn bộ ôn cuối kỳ ĐH Cần Thơ gồm 80 câu trắc nghiệm (52 câu Đề thi thử CK II gốc + 28 bài tập tài liệu 77 trang), 90 Flashcard, 25 sơ đồ SVG & 10 bài giải mẫu.",
+    stats: {
+      chapters: 6,
+      mcq: 80,
+      qa: 90,
+      total: 170
+    },
+    storageKey: "ct190_ai_study_v1",
+    features: ["Đề gốc 52 câu + 28 BT", "25 sơ đồ SVG", "90 Flashcard 3D", "10 bài giải mẫu"]
+  },
+  {
     id: "triet-hoc",
     code: "ML014",
     name: "Triết học Mác – Lênin",

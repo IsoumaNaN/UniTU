@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = saved || "light dark";
+    } catch {}
+  </script>
+  <title>Tổng quan | Nhập môn Trí tuệ nhân tạo (CT190) · UniTU</title>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="ai.css">
+  <script defer src="../shared/core.js"></script>
+  <script defer src="data/diagrams.js"></script>
+  <script defer src="data/mcq.js"></script>
+  <script defer src="data/qa.js"></script>
+  <script defer src="ai.js"></script>
+</head>
+<body>
+  <div class="scroll-progress-bar" aria-hidden="true"></div>
+  <a href="#main-heading" class="skip-link visually-hidden">Chuyển đến nội dung chính</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a class="back-hub-link" href="../index.html" aria-label="Quay về trang chủ UniTU">
+          <span aria-hidden="true">←</span>
+          <span>UniTU</span>
+        </a>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">AI</span>
+          <div class="brand-text">
+            <span class="brand-title">Nhập môn Trí tuệ nhân tạo</span>
+            <span class="brand-sub">CT190 · ĐH Cần Thơ · 80 Trắc nghiệm &amp; 90 Flashcard</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="primary-nav" aria-label="Chế độ ôn tập CT190">
+        <ul class="nav-list">
+          <li>
+            <button type="button" class="nav-btn" data-view="dashboard" aria-current="page">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+              <span>Tổng quan</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="practice">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              <span>Trắc nghiệm</span>
+              <span class="nav-badge" id="nav-badge-mcq">80</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="exam">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
+              <span>Thi thử</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="flashcards">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="16" height="14" rx="2"/><path d="M6 2h14a2 2 0 0 1 2 2v12"/></svg>
+              <span>Flashcard</span>
+              <span class="nav-badge" id="nav-badge-qa">90</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="lookup">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+              <span>Tra cứu &amp; Bài mẫu</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <div class="readiness-pill" id="header-readiness">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span id="header-progress-text">0/170 thuộc</span>
+        </div>
+        <button type="button" class="icon-btn" id="open-settings-btn" aria-label="Mở cài đặt giao diện và dữ liệu">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="btn-label-desktop">Cài đặt</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content" id="app-main">
+    <h1 id="main-heading" class="page-heading" tabindex="-1">Tổng quan ôn thi cuối kỳ Nhập môn Trí tuệ nhân tạo (CT190)</h1>
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view-panel">
+      <div class="hero-card">
+        <div class="hero-info">
+          <p class="eyebrow">HỌC PHẦN CT190 · ĐH CẦN THƠ · TỔNG HỢP TÀI LIỆU ÔN THI</p>
+          <h2>Tiến độ sẵn sàng vào phòng thi</h2>
+          <p class="hero-desc">
+            Gộp đầy đủ <strong id="hero-mcq-count">80 câu trắc nghiệm</strong> (gồm 52 câu đề thi thử gốc 2023–2024 &amp; 28 câu bổ sung kèm sơ đồ SVG trực quan),
+            <strong id="hero-qa-count">90 thẻ Flashcard Hỏi–Đáp</strong> và <strong id="hero-examples-count">10 bài tập giải mẫu</strong> từng bước theo tài liệu CTU.
+            Tiến độ tự đồng bộ về trang chủ UniTU.
+          </p>
+          <div class="hero-bars">
+            <div class="progress-row">
+              <div class="progress-label">
+                <span>Trắc nghiệm CT190 (<span id="dash-mcq-total">80</span> câu)</span>
+                <strong id="dash-mcq-stat">0 / 80 đã thuộc (0%)</strong>
+              </div>
+              <progress id="dash-mcq-progress" value="0" max="80"></progress>
+            </div>
+            <div class="progress-row">
+              <div class="progress-label">
+                <span>Flashcard Hỏi–Đáp (<span id="dash-qa-total">90</span> thẻ)</span>
+                <strong id="dash-qa-stat">0 / 90 đã thuộc (0%)</strong>
+              </div>
+              <progress id="dash-qa-progress" value="0" max="90"></progress>
+            </div>
+          </div>
+        </div>
+        <div class="hero-metrics" aria-label="Thống kê nhanh">
+          <div class="metric-tile">
+            <span class="metric-value" id="metric-mastered">0%</span>
+            <span class="metric-label">Tổng độ thuộc</span>
+          </div>
+          <div class="metric-tile metric-warn">
+            <span class="metric-value" id="metric-wrong">0</span>
+            <span class="metric-label">Câu hay sai</span>
+          </div>
+          <div class="metric-tile metric-star">
+            <span class="metric-value" id="metric-starred">0</span>
+            <span class="metric-label">Câu gắn sao</span>
+          </div>
+          <div class="metric-tile metric-accent">
+            <span class="metric-value" id="metric-best">—</span>
+            <span class="metric-label">Điểm thi cao nhất</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h2 class="section-title">Bắt đầu ôn nhanh</h2>
+        <div class="quick-actions-grid stagger-group">
+          <button type="button" class="action-card action-primary" id="qa-btn-exam52">
+            <span class="action-icon" aria-hidden="true">⏱</span>
+            <span class="action-body">
+              <strong>Thi đề gốc 52 câu (45p)</strong>
+              <span>Mô phỏng đề thi thử CT190 2023–2024, chấm thang 10</span>
+            </span>
+          </button>
+          <button type="button" class="action-card" id="qa-btn-wrong">
+            <span class="action-icon" aria-hidden="true">✗</span>
+            <span class="action-body">
+              <strong>Ôn lại câu hay sai (<span id="qa-wrong-count">0</span>)</strong>
+              <span>Tập trung xử lý các câu từng chọn nhầm</span>
+            </span>
+          </button>
+          <button type="button" class="action-card" id="qa-btn-flash">
+            <span class="action-icon" aria-hidden="true">🃏</span>
+            <span class="action-body">
+              <strong>Lật thẻ Flashcard 3D chưa thuộc</strong>
+              <span>90 câu trọng tâm &amp; sơ đồ minh họa CT190</span>
+            </span>
+          </button>
+          <button type="button" class="action-card" id="qa-btn-examples">
+            <span class="action-icon" aria-hidden="true">∑</span>
+            <span class="action-body">
+              <strong>Bảng giải thuật &amp; Bài giải mẫu</strong>
+              <span>So sánh BFS/DFS/A*/Alpha-Beta &amp; bảng vết Open/Close</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-header-row">
+          <h2 class="section-title">Ôn tập theo chương</h2>
+          <span class="muted-text">Bấm để vào thẳng trắc nghiệm hoặc flashcard của từng chương</span>
+        </div>
+        <div class="chapters-grid stagger-group" id="dashboard-chapters"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-header-row">
+          <h2 class="section-title">Các bộ đề luyện tập</h2>
+          <span class="muted-text">Tách riêng Đề thi thử gốc 52 câu và Bộ câu hỏi bổ sung 28 câu</span>
+        </div>
+        <div class="sets-grid stagger-group" id="dashboard-sets"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PRACTICE MCQ ==================== -->
+    <section id="view-practice" class="view-panel" hidden>
+      <div class="toolbar-card">
+        <div class="toolbar-row">
+          <div class="field-group">
+            <label for="practice-scope">Phạm vi câu hỏi</label>
+            <select id="practice-scope">
+              <option value="all">Tất cả 80 câu trắc nghiệm</option>
+              <optgroup label="Theo trạng thái &amp; đặc điểm">
+                <option value="unmastered">Chỉ câu chưa thuộc</option>
+                <option value="wrong">Chỉ câu hay sai</option>
+                <option value="starred">Chỉ câu gắn sao ★</option>
+                <option value="has-diagram">Chỉ câu có hình đồ thị / cây / bản đồ</option>
+                <option value="with-note">Câu có lời giải chi tiết / lưu ý đề gốc</option>
+              </optgroup>
+              <optgroup label="Theo chương" id="practice-scope-chapters"></optgroup>
+              <optgroup label="Theo bộ đề" id="practice-scope-sets"></optgroup>
+            </select>
+          </div>
+
+          <div class="toolbar-checks">
+            <label class="check-pill">
+              <input type="checkbox" id="practice-shuffle-q">
+              <span>Trộn thứ tự câu</span>
+            </label>
+            <label class="check-pill">
+              <input type="checkbox" id="practice-shuffle-opt" checked>
+              <span>Trộn đáp án A/B/C/D</span>
+            </label>
+            <label class="check-pill">
+              <input type="checkbox" id="practice-auto-next">
+              <span>Tự qua câu khi đúng</span>
+            </label>
+          </div>
+
+          <button type="button" class="btn btn-secondary" id="practice-restart-btn">Làm lại bộ này</button>
+        </div>
+      </div>
+
+      <div id="practice-empty" class="empty-state" hidden>
+        <h2>Không có câu nào trong bộ lọc này</h2>
+        <p id="practice-empty-desc">Bạn chưa có câu sai hoặc câu gắn sao nào. Hãy chọn phạm vi khác để tiếp tục ôn tập.</p>
+        <button type="button" class="btn btn-primary" id="practice-reset-filter-btn">Xem tất cả câu trắc nghiệm</button>
+      </div>
+
+      <div class="practice-layout" id="practice-workspace">
+        <article class="quiz-card" id="practice-quiz-card" aria-live="off">
+          <div class="quiz-card-top">
+            <div class="quiz-tags">
+              <span class="tag tag-primary" id="pq-number">Câu 1</span>
+              <span class="tag" id="pq-chapter">Chương 1</span>
+              <span class="tag tag-subtle" id="pq-position">1 / 80</span>
+              <span class="tag tag-diagram" id="pq-diagram-badge" hidden>◇ Có hình</span>
+              <span class="tag tag-mastered" id="pq-mastery-badge" hidden>✓ Đã thuộc</span>
+              <span class="tag tag-warn" id="pq-streak-badge" hidden>🔥 Chuỗi 0</span>
+            </div>
+            <button type="button" class="star-btn" id="pq-star-btn" aria-pressed="false" aria-label="Gắn sao câu hỏi này">
+              <span class="star-glyph" aria-hidden="true">☆</span>
+              <span>Gắn sao</span>
+            </button>
+          </div>
+
+          <h2 class="question-text" id="pq-text"></h2>
+          <div id="pq-diagram" class="question-diagram" hidden></div>
+
+          <div class="options-list" id="pq-options" role="group" aria-label="Các phương án trả lời"></div>
+
+          <div class="feedback-box" id="pq-feedback" hidden>
+            <p class="feedback-title" id="pq-feedback-title"></p>
+            <p class="feedback-detail" id="pq-feedback-detail"></p>
+          </div>
+
+          <div class="note-callout" id="pq-note" hidden></div>
+
+          <div class="quiz-footer">
+            <button type="button" class="btn btn-secondary" id="pq-prev-btn">← Câu trước</button>
+            <div class="quiz-footer-mid">
+              <button type="button" class="btn btn-ghost" id="pq-reveal-btn">Xem đáp án</button>
+              <button type="button" class="btn btn-ghost" id="pq-master-toggle-btn">Đánh dấu đã thuộc</button>
+            </div>
+            <button type="button" class="btn btn-primary" id="pq-next-btn">Câu tiếp →</button>
+          </div>
+
+          <p class="kbd-hint">Phím tắt: <kbd>1</kbd>–<kbd>4</kbd> hoặc <kbd>A</kbd>–<kbd>D</kbd> chọn đáp án · <kbd>←</kbd>/<kbd>→</kbd> chuyển câu · <kbd>S</kbd> gắn sao</p>
+        </article>
+
+        <aside class="quiz-sidebar" aria-label="Bản đồ câu hỏi">
+          <div class="sidebar-card">
+            <h3 class="sidebar-title">Phiên luyện hiện tại</h3>
+            <div class="mini-stats">
+              <div class="mini-stat stat-ok">
+                <strong id="ps-correct">0</strong>
+                <span>✓ Đúng</span>
+              </div>
+              <div class="mini-stat stat-err">
+                <strong id="ps-wrong">0</strong>
+                <span>✗ Sai</span>
+              </div>
+              <div class="mini-stat">
+                <strong id="ps-left">80</strong>
+                <span>Còn lại</span>
+              </div>
+            </div>
+            <div class="palette-legend" aria-hidden="true">
+              <span><i class="dot dot-current"></i> Đang xem</span>
+              <span><i class="dot dot-ok"></i> Đúng</span>
+              <span><i class="dot dot-err"></i> Sai</span>
+              <span><i class="dot dot-star"></i> Sao</span>
+            </div>
+            <div class="question-palette" id="practice-palette"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: MOCK EXAM ==================== -->
+    <section id="view-exam" class="view-panel" hidden>
+      <div id="exam-setup-screen">
+        <div class="exam-setup-grid">
+          <div class="card">
+            <h2>Cấu hình đề thi thử CT190</h2>
+            <p class="muted-text">Mô phỏng áp lực phòng thi thật: bấm giờ đếm ngược, không hiện đáp án giữa chừng, nộp bài chấm thang 10 và phân tích điểm yếu theo chương.</p>
+
+            <fieldset class="fieldset-group">
+              <legend>Chọn quy mô đề thi</legend>
+              <div class="preset-radios">
+                <label class="radio-card">
+                  <input type="radio" name="exam-preset" value="20">
+                  <strong>20 câu · 15 phút</strong>
+                  <span>Ôn nhanh kiểm tra kiến thức</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="exam-preset" value="40">
+                  <strong>40 câu · 30 phút</strong>
+                  <span>Chuẩn thi thử rút gọn</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="exam-preset" value="52" checked>
+                  <strong>52 câu · 45 phút</strong>
+                  <span>Đề thi thử gốc 2023–2024</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="exam-preset" value="80">
+                  <strong>80 câu · 60 phút</strong>
+                  <span>Toàn bộ ngân hàng 80 câu</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field-group">
+              <label for="exam-scope">Phạm vi ra đề</label>
+              <select id="exam-scope">
+                <option value="balanced">Toàn bộ các chương (phân bổ đều theo tỉ lệ)</option>
+                <option value="wrong">Ưu tiên câu hay sai + bổ sung ngẫu nhiên</option>
+                <option value="has-diagram">Ưu tiên câu có hình đồ thị / cây / bản đồ</option>
+                <optgroup label="Thi theo bộ đề" id="exam-scope-sets"></optgroup>
+                <optgroup label="Thi riêng từng chương" id="exam-scope-chapters"></optgroup>
+              </select>
+            </div>
+
+            <div class="toolbar-checks" style="margin-block: 1rem;">
+              <label class="check-pill">
+                <input type="checkbox" id="exam-shuffle-q" checked>
+                <span>Trộn thứ tự câu hỏi</span>
+              </label>
+              <label class="check-pill">
+                <input type="checkbox" id="exam-shuffle-opt" checked>
+                <span>Trộn vị trí đáp án A/B/C/D</span>
+              </label>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-lg" id="exam-start-btn">Bắt đầu làm bài thi</button>
+          </div>
+
+          <div class="card">
+            <h2>Lịch sử thi thử gần đây</h2>
+            <div id="exam-history-empty" class="muted-text">Chưa có bài thi nào. Làm thử đề gốc 52 câu trong 45 phút để kiểm tra phong độ trước ngày thi nhé!</div>
+            <div class="table-wrapper" id="exam-history-wrap" tabindex="0" role="region" aria-labelledby="exam-history-caption" hidden>
+              <table class="data-table" style="--label-1:&quot;Thời gian&quot;;--label-2:&quot;Đề&quot;;--label-3:&quot;Đúng&quot;;--label-4:&quot;Điểm /10&quot;;">
+                <caption id="exam-history-caption">Các lần thi thử CT190 đã hoàn thành</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Thời gian</th>
+                    <th scope="col">Đề</th>
+                    <th scope="col">Đúng</th>
+                    <th scope="col">Điểm /10</th>
+                  </tr>
+                </thead>
+                <tbody id="exam-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="exam-active-screen" hidden>
+        <div class="exam-hud">
+          <div class="hud-left">
+            <span class="tag tag-primary" id="exam-hud-title">Đề thi thử 52 câu</span>
+            <span class="hud-answered" id="exam-hud-answered">Đã làm: 0 / 52</span>
+          </div>
+          <div class="hud-center">
+            <span class="timer-display" id="exam-timer" aria-label="Thời gian còn lại">45:00</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="exam-pause-btn">Tạm dừng</button>
+          </div>
+          <div class="hud-right">
+            <button type="button" class="btn btn-ghost btn-sm" id="exam-quit-btn">Hủy bài</button>
+            <button type="button" class="btn btn-primary" id="exam-submit-btn">Nộp bài</button>
+          </div>
+        </div>
+
+        <div class="practice-layout">
+          <article class="quiz-card" id="exam-quiz-card">
+            <div class="quiz-card-top">
+              <div class="quiz-tags">
+                <span class="tag tag-primary" id="eq-index">Câu 1 / 52</span>
+                <span class="tag" id="eq-chapter">Chương 1</span>
+                <span class="tag tag-subtle" id="eq-orig-id">Đề gốc #1</span>
+              </div>
+              <button type="button" class="star-btn" id="eq-flag-btn" aria-pressed="false">
+                <span aria-hidden="true">⚑</span>
+                <span>Xem lại sau</span>
+              </button>
+            </div>
+
+            <h2 class="question-text" id="eq-text"></h2>
+            <div id="eq-diagram" class="question-diagram" hidden></div>
+
+            <div class="options-list" id="eq-options" role="radiogroup" aria-label="Chọn một đáp án"></div>
+
+            <div class="quiz-footer">
+              <button type="button" class="btn btn-secondary" id="eq-prev-btn">← Câu trước</button>
+              <span class="muted-text" id="eq-status-text">Chưa chọn đáp án</span>
+              <button type="button" class="btn btn-primary" id="eq-next-btn">Câu tiếp →</button>
+            </div>
+            <p class="kbd-hint">Phím tắt: <kbd>1</kbd>–<kbd>4</kbd> hoặc <kbd>A</kbd>–<kbd>D</kbd> chọn đáp án · <kbd>←</kbd>/<kbd>→</kbd> chuyển câu · <kbd>F</kbd> gắn cờ xem lại</p>
+          </article>
+
+          <aside class="quiz-sidebar" aria-label="Phiếu trả lời bài thi">
+            <div class="sidebar-card">
+              <h3 class="sidebar-title">Phiếu trả lời</h3>
+              <div class="palette-legend" aria-hidden="true">
+                <span><i class="dot dot-current"></i> Đang làm</span>
+                <span><i class="dot dot-answered"></i> Đã chọn</span>
+                <span><i class="dot dot-flag"></i> Xem lại</span>
+              </div>
+              <div class="question-palette" id="exam-palette"></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="exam-result-screen" hidden>
+        <div class="result-hero card">
+          <div class="score-ring-wrap">
+            <svg class="score-ring-svg" viewBox="0 0 132 132" width="136" height="136" role="img" aria-label="Biểu đồ điểm số thang 10">
+              <circle class="score-ring-track" cx="66" cy="66" r="56" />
+              <circle class="score-ring-fill" id="res-ring-fill" cx="66" cy="66" r="56" />
+            </svg>
+            <div class="score-ring-center">
+              <span class="score-big" id="res-score">0.00</span>
+              <span class="score-sub">thang 10</span>
+            </div>
+          </div>
+          <div class="result-summary">
+            <h2 id="res-verdict">Kết quả bài thi</h2>
+            <p id="res-meta" class="muted-text"></p>
+            <div class="result-actions">
+              <button type="button" class="btn btn-primary" id="res-new-exam-btn">Làm đề mới</button>
+              <button type="button" class="btn btn-secondary" id="res-practice-wrong-btn">Luyện lại các câu vừa sai</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-block: 1.25rem;">
+          <h3>Phân tích điểm mạnh / điểm yếu theo chương</h3>
+          <div class="chapter-breakdown" id="res-breakdown"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header-row">
+            <h3>Chi tiết bài làm</h3>
+            <div class="segmented" role="group" aria-label="Lọc kết quả câu hỏi">
+              <button type="button" class="seg-btn" data-res-filter="all" aria-pressed="true">Tất cả</button>
+              <button type="button" class="seg-btn" data-res-filter="wrong" aria-pressed="false">Chỉ câu sai</button>
+              <button type="button" class="seg-btn" data-res-filter="flagged" aria-pressed="false">Câu gắn cờ</button>
+            </div>
+          </div>
+          <div class="review-list" id="res-review-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: FLASHCARDS (90 QA) ==================== -->
+    <section id="view-flashcards" class="view-panel" hidden>
+      <div class="toolbar-card">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="Chế độ xem Flashcard">
+            <button type="button" class="seg-btn" id="fc-mode-card" aria-pressed="true">Thẻ lật 3D (Flashcard)</button>
+            <button type="button" class="seg-btn" id="fc-mode-list" aria-pressed="false">Đọc nhanh (Accordion)</button>
+          </div>
+
+          <div class="field-group">
+            <label for="fc-chapter">Chương</label>
+            <select id="fc-chapter">
+              <option value="all">Tất cả các chương (90 thẻ)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="fc-status">Trạng thái</label>
+            <select id="fc-status">
+              <option value="all">Tất cả thẻ</option>
+              <option value="unmastered">Chưa thuộc</option>
+              <option value="review">Cần ôn lại</option>
+              <option value="mastered">Đã thuộc</option>
+            </select>
+          </div>
+
+          <label class="check-pill">
+            <input type="checkbox" id="fc-shuffle">
+            <span>Trộn thẻ</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="fc-empty" class="empty-state" hidden>
+        <h2>Tuyệt vời! Không còn thẻ nào trong bộ lọc này</h2>
+        <p>Bạn đã hoàn thành nhóm thẻ này. Chọn "Tất cả thẻ" hoặc chuyển sang chương khác nhé.</p>
+        <button type="button" class="btn btn-primary" id="fc-reset-filter-btn">Xem tất cả thẻ</button>
+      </div>
+
+      <div id="fc-card-stage">
+        <div class="fc-progress-bar-wrap">
+          <span id="fc-counter">Thẻ 1 / 90</span>
+          <span id="fc-queue-note" class="muted-text"></span>
+          <progress id="fc-progress" value="1" max="90"></progress>
+        </div>
+
+        <div class="flashcard-shell" id="fc-shell">
+          <button type="button" class="flashcard-3d" id="fc-card-btn" aria-expanded="false" aria-label="Bấm hoặc nhấn phím Space để lật thẻ xem đáp án">
+            <span class="fc-inner">
+              <span class="fc-face fc-front">
+                <span class="fc-face-top">
+                  <span class="tag tag-primary" id="fc-card-num">Thẻ 1</span>
+                  <span class="tag" id="fc-card-ch">Chương 1</span>
+                  <span class="tag tag-subtle" id="fc-card-status-tag">Mới</span>
+                </span>
+                <span class="fc-prompt" id="fc-front-text"></span>
+                <div id="fc-front-diagram" class="fc-diagram" hidden></div>
+                <span class="fc-tap-hint">Bấm vào thẻ hoặc nhấn <kbd>Space</kbd> để lật 3D xem đáp án</span>
+              </span>
+              <span class="fc-face fc-back">
+                <span class="fc-face-top">
+                  <span class="tag tag-mastered">Đáp án</span>
+                  <span class="tag" id="fc-card-ch-back">Chương 1</span>
+                </span>
+                <span class="fc-answer" id="fc-back-text"></span>
+                <span class="fc-full-context" id="fc-back-full" hidden></span>
+                <span class="fc-note-inline" id="fc-back-note" hidden></span>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <div class="fc-controls">
+          <button type="button" class="btn btn-secondary" id="fc-prev-btn">← Thẻ trước</button>
+          <div class="fc-rate-group" id="fc-rate-group">
+            <button type="button" class="btn btn-rate-hard" data-rate="again">✗ Chưa nhớ <kbd>1</kbd></button>
+            <button type="button" class="btn btn-rate-mid" data-rate="review">↻ Hơi quên <kbd>2</kbd></button>
+            <button type="button" class="btn btn-rate-ok" data-rate="mastered">✓ Đã thuộc <kbd>3</kbd></button>
+          </div>
+          <button type="button" class="btn btn-secondary" id="fc-next-btn">Thẻ sau →</button>
+        </div>
+        <p class="kbd-hint" style="text-align: center;">Phím tắt: <kbd>Space</kbd> lật thẻ · <kbd>1</kbd> Chưa nhớ (lặp lại sau 3 thẻ) · <kbd>2</kbd> Hơi quên · <kbd>3</kbd> Đã thuộc</p>
+      </div>
+
+      <section id="fc-list-stage" class="accordion" aria-labelledby="fc-list-heading" hidden>
+        <div class="section-header-row">
+          <h2 id="fc-list-heading" class="section-title">Danh sách Flashcard Hỏi–Đáp CT190</h2>
+          <button type="button" class="btn btn-secondary btn-sm" commandfor="fc-accordion-items" command="--toggle-all" aria-expanded="false">
+            <span class="expand">Mở tất cả đáp án</span>
+            <span class="collapse">Thu gọn tất cả</span>
+          </button>
+        </div>
+        <div id="fc-accordion-items" class="accordion-list"></div>
+      </section>
+    </section>
+
+    <!-- ==================== VIEW 5: LOOKUP, ALGO TABLE & WORKED EXAMPLES ==================== -->
+    <section id="view-lookup" class="view-panel" hidden>
+      <div class="toolbar-card">
+        <search>
+          <div class="search-grid">
+            <div class="field-group search-input-wrap">
+              <label for="lookup-query">Tìm kiếm toàn bộ ngân hàng (hỗ trợ gõ không dấu, ví dụ: "a*", "alpha-beta", "csp", "manhattan", "hop giai")</label>
+              <input type="search" id="lookup-query" placeholder="Nhập thuật toán, số câu, khái niệm, bài mẫu..." autocomplete="off">
+            </div>
+            <div class="field-group">
+              <label for="lookup-source">Nguồn nội dung</label>
+              <select id="lookup-source">
+                <option value="all">Tất cả (TN + Flashcard + Bài mẫu)</option>
+                <option value="mcq">Trắc nghiệm (80 câu)</option>
+                <option value="qa">Flashcard Hỏi–Đáp (90 thẻ)</option>
+                <option value="examples">Bài tập giải mẫu (10 bài)</option>
+                <option value="diagram">Chỉ mục có hình đồ thị / cây / bản đồ</option>
+                <option value="note">Chỉ mục có lời giải / lưu ý đề gốc</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="lookup-chapter">Chương</label>
+              <select id="lookup-chapter">
+                <option value="all">Tất cả các chương</option>
+              </select>
+            </div>
+          </div>
+        </search>
+        <div class="lookup-quick-nav" aria-label="Chuyển nhanh đến mục trong trang tra cứu">
+          <a class="jump-chip" href="#algo-table-section">Bảng so sánh giải thuật</a>
+          <a class="jump-chip" href="#worked-examples-section">Kho bài tập giải mẫu</a>
+          <a class="jump-chip" href="#cheatsheet-section">Bảng mẹo ôn thi nhanh</a>
+          <a class="jump-chip jump-chip-primary" href="#lookup-results-section">Kết quả tra cứu (<span id="lookup-jump-count">180</span>)</a>
+          <a class="jump-chip" href="#sources-section">Tài liệu nguồn</a>
+        </div>
+      </div>
+
+      <section class="card" id="algo-table-section" aria-labelledby="algo-table-heading">
+        <div class="section-header-row">
+          <h2 id="algo-table-heading">Bảng so sánh giải thuật CT190</h2>
+          <span class="muted-text">Cuộn ngang hoặc xem dạng thẻ xếp chồng trên màn hình nhỏ</span>
+        </div>
+        <div id="algo-table-container"></div>
+      </section>
+
+      <section class="accordion card" id="worked-examples-section" style="margin-top: 1.25rem;" aria-labelledby="worked-examples-heading">
+        <div class="section-header-row">
+          <h2 id="worked-examples-heading">Kho Bài tập giải mẫu từ Tài liệu CTU (77 trang)</h2>
+          <button type="button" class="btn btn-secondary btn-sm" commandfor="worked-examples-items" command="--toggle-all" aria-expanded="false">
+            <span class="expand">Mở tất cả bài mẫu</span>
+            <span class="collapse">Thu gọn tất cả</span>
+          </button>
+        </div>
+        <p class="muted-text" style="margin-top: 0; margin-bottom: 0.85rem;">Mỗi bài giải mẫu gồm sơ đồ minh họa, các bước suy diễn, bảng vết Open/Close (nếu có) và mẹo tránh bẫy khi làm bài thi.</p>
+        <div id="worked-examples-items" class="accordion-list"></div>
+      </section>
+
+      <section class="accordion card" id="cheatsheet-section" style="margin-top: 1.25rem;" aria-labelledby="cheatsheet-heading">
+        <div class="section-header-row">
+          <h2 id="cheatsheet-heading">Bảng mẹo ôn thi nhanh: Công thức · Độ phức tạp · Quy tắc suy diễn</h2>
+          <button type="button" class="btn btn-secondary btn-sm" commandfor="cheatsheet-items" command="--toggle-all" aria-expanded="false">
+            <span class="expand">Mở tất cả mục mẹo</span>
+            <span class="collapse">Thu gọn tất cả</span>
+          </button>
+        </div>
+        <div id="cheatsheet-items" class="accordion-list"></div>
+      </section>
+
+      <section class="accordion card" id="lookup-results-section" style="margin-top: 1.25rem;" aria-labelledby="lookup-results-heading">
+        <div class="section-header-row">
+          <h2 id="lookup-results-heading">Kết quả tra cứu toàn bộ (<span id="lookup-count">180</span>)</h2>
+          <button type="button" class="btn btn-secondary btn-sm" commandfor="lookup-results" command="--toggle-all" aria-expanded="false">
+            <span class="expand">Mở tất cả</span>
+            <span class="collapse">Thu gọn tất cả</span>
+          </button>
+        </div>
+        <p class="muted-text" style="margin-top: 0; margin-bottom: 0.75rem;">Mẹo: bạn có thể dùng <kbd>Ctrl</kbd>+<kbd>F</kbd> của trình duyệt — các mục đóng sẽ tự động mở ra khi tìm trúng chữ bên trong.</p>
+        <div id="lookup-results" class="accordion-list"></div>
+      </section>
+
+      <section class="card" id="sources-section" style="margin-top: 1.25rem;" aria-labelledby="sources-heading">
+        <h2 id="sources-heading">Tài liệu nguồn &amp; Phạm vi ôn thi CT190</h2>
+        <div class="sources-grid" id="sources-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><a href="../index.html" style="color:var(--brand);font-weight:700;text-decoration:none;">UniTU</a> · Học phần <strong>Nhập môn Trí tuệ nhân tạo (CT190)</strong></p>
+      <p class="muted-text">Dữ liệu lưu cục bộ trên trình duyệt · Hoạt động hoàn toàn offline.</p>
+    </div>
+  </footer>
+
+  <!-- ==================== SETTINGS DIALOG ==================== -->
+  <dialog id="settings-dialog" class="modal-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="modal-header">
+      <h2 id="settings-title">Cài đặt ôn tập CT190</h2>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" aria-label="Đóng hộp thoại cài đặt">✕</button>
+      </form>
+    </div>
+
+    <div class="modal-body">
+      <fieldset class="fieldset-group">
+        <legend>Chế độ màu giao diện (đồng bộ toàn UniTU)</legend>
+        <div class="theme-radios">
+          <label class="theme-option">
+            <input type="radio" name="theme-pref" value="system">
+            <span class="theme-opt-title">Theo hệ thống</span>
+            <span class="theme-opt-sub" id="system-scheme-label">Đang: Sáng</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme-pref" value="light">
+            <span class="theme-opt-title">Sáng (Giấy ấm)</span>
+            <span class="theme-opt-sub">Dễ đọc ban ngày</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme-pref" value="dark">
+            <span class="theme-opt-title">Tối (Dịu mắt)</span>
+            <span class="theme-opt-sub">Ôn khuya đỡ mỏi mắt</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="fieldset-group">
+        <legend>Cỡ chữ nội dung câu hỏi</legend>
+        <div class="font-size-radios">
+          <label class="check-pill">
+            <input type="radio" name="font-size" value="sm">
+            <span>Nhỏ</span>
+          </label>
+          <label class="check-pill">
+            <input type="radio" name="font-size" value="md" checked>
+            <span>Vừa (mặc định)</span>
+          </label>
+          <label class="check-pill">
+            <input type="radio" name="font-size" value="lg">
+            <span>Lớn</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="fieldset-group">
+        <h3 class="settings-subhead">Sao lưu &amp; Quản lý tiến độ môn này</h3>
+        <div class="settings-actions">
+          <button type="button" class="btn btn-secondary" id="export-progress-btn">Xuất file sao lưu (.json)</button>
+          <label class="btn btn-secondary file-btn" for="import-progress-input">Nhập file sao lưu</label>
+          <input type="file" id="import-progress-input" accept="application/json,.json" class="visually-hidden">
+          <button type="button" class="btn btn-danger" id="reset-all-progress-btn">Đặt lại tiến độ CT190</button>
+        </div>
+      </div>
+    </div>
+
+    <form method="dialog" class="modal-footer">
+      <button type="submit" class="btn btn-primary">Xong</button>
+    </form>
+  </dialog>
+
+  <!-- ==================== CONFIRM DIALOG ==================== -->
+  <dialog id="confirm-dialog" class="modal-dialog modal-sm" closedby="any" aria-labelledby="confirm-title">
+    <div class="modal-header">
+      <h2 id="confirm-title">Xác nhận</h2>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Đóng hộp thoại">✕</button>
+      </form>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-message"></p>
+    </div>
+    <form method="dialog" class="modal-footer">
+      <button type="submit" value="cancel" class="btn btn-secondary">Hủy</button>
+      <button type="submit" value="confirm" class="btn btn-primary" id="confirm-ok-btn">Đồng ý</button>
+    </form>
+  </dialog>
+
+  <div id="live-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

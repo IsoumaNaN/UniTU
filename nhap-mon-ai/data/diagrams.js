@@ -197,7 +197,7 @@
       A: { x: 85, y: 55, r: 19, label: "A", start: true, h: 10, hx: 42, hy: 30 },
       C: { x: 295, y: 40, r: 19, label: "C", h: 18, hx: 295, hy: 13 },
       E: { x: 455, y: 60, r: 19, label: "E", h: 14, hx: 492, hy: 32 },
-      B: { x: 145, y: 145, r: 19, label: "B", h: 10, hx: 98, hy: 137 },
+      B: { x: 145, y: 145, r: 19, label: "B", h: 10, hx: 92, hy: 132 },
       D: { x: 245, y: 140, r: 19, label: "D", h: 5, hx: 246, hy: 171 },
       F: { x: 515, y: 155, r: 19, label: "F", h: 15, hx: 562, hy: 155 },
       H: { x: 70, y: 190, r: 19, label: "H", h: 15, hx: 27, hy: 190 },
@@ -237,11 +237,18 @@
     });
     Object.keys(nodes).forEach(function (k) {
       const n = nodes[k];
-      body += drawCircleNode(n);
+      const hText = "h=" + n.h;
+      const pillW = Math.max(34, hText.length * 8.5 + 10);
+      const pillH = 18;
       const hColor = n.goal ? C.ok : C.brand;
       body +=
+        `<rect x="${(n.hx - pillW / 2).toFixed(1)}" y="${(n.hy - pillH / 2).toFixed(1)}" ` +
+        `width="${pillW.toFixed(1)}" height="${pillH}" rx="5" fill="${C.surface}" fill-opacity="0.92"/>` +
         `<text x="${n.hx}" y="${n.hy}" text-anchor="middle" dominant-baseline="central" ` +
-        `font-family="${C.font}" font-size="13.5" font-weight="700" fill="${hColor}">h=${n.h}</text>`;
+        `font-family="${C.font}" font-size="13.5" font-weight="700" fill="${hColor}">${hText}</text>`;
+    });
+    Object.keys(nodes).forEach(function (k) {
+      body += drawCircleNode(nodes[k]);
     });
 
     return svgWrap("0 0 600 288", "Đồ thị vô hướng 10 đỉnh A đến J kèm giá trị heuristic h(n)", body);

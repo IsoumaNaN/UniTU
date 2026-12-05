@@ -84,7 +84,8 @@
   --scroll-thumb: var(--scroll-thumb-light);
 
   /* Typography, spacing & physics easing */
-  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
   --q-font-size: 1.15rem;
   --radius-sm: 8px;
   --radius-md: 14px;

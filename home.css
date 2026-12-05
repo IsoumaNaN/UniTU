@@ -219,8 +219,14 @@
   flex-wrap: wrap;
 }
 
+.hub-search-box {
+  min-inline-size: min(100%, 260px);
+  flex: 1 1 260px;
+}
+
 .hub-search-box input {
-  min-inline-size: min(290px, 100%);
+  inline-size: 100%;
+  min-inline-size: min(260px, 100%);
 }
 
 .segmented {

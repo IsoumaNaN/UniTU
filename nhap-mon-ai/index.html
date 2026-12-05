@@ -11,8 +11,13 @@
     } catch {}
   </script>
   <title>Tổng quan | Nhập môn Trí tuệ nhân tạo (CT190) · UniTU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="ai.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="../shared/core.js"></script>
   <script defer src="data/diagrams.js"></script>
   <script defer src="data/mcq.js"></script>
@@ -33,8 +38,8 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">AI</span>
           <div class="brand-text">
-            <span class="brand-title">Nhập môn Trí tuệ nhân tạo</span>
-            <span class="brand-sub">CT190 · ĐH Cần Thơ · 80 Trắc nghiệm &amp; 90 Flashcard</span>
+            <span class="brand-title">Nhập môn AI</span>
+            <span class="brand-sub">CT190 · ĐH Cần Thơ</span>
           </div>
         </div>
       </div>
@@ -43,46 +48,46 @@
         <ul class="nav-list">
           <li>
             <button type="button" class="nav-btn" data-view="dashboard" aria-current="page">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
               <span>Tổng quan</span>
             </button>
           </li>
           <li>
             <button type="button" class="nav-btn" data-view="practice">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
               <span>Trắc nghiệm</span>
               <span class="nav-badge" id="nav-badge-mcq">80</span>
             </button>
           </li>
           <li>
             <button type="button" class="nav-btn" data-view="exam">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
               <span>Thi thử</span>
             </button>
           </li>
           <li>
             <button type="button" class="nav-btn" data-view="flashcards">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="16" height="14" rx="2"/><path d="M6 2h14a2 2 0 0 1 2 2v12"/></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="16" height="14" rx="2"/><path d="M6 2h14a2 2 0 0 1 2 2v12"/></svg>
               <span>Flashcard</span>
               <span class="nav-badge" id="nav-badge-qa">90</span>
             </button>
           </li>
           <li>
             <button type="button" class="nav-btn" data-view="lookup">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
-              <span>Tra cứu &amp; Bài mẫu</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+              <span>Tra cứu</span>
             </button>
           </li>
         </ul>
       </nav>
 
       <div class="header-actions">
-        <div class="readiness-pill" id="header-readiness">
+        <div class="readiness-pill" id="header-readiness" title="0 trên 170 câu đã thuộc" aria-label="0 trên 170 câu đã thuộc">
           <span class="pill-dot" aria-hidden="true"></span>
-          <span id="header-progress-text">0/170 thuộc</span>
+          <span id="header-progress-text">0/170</span>
         </div>
         <button type="button" class="icon-btn" id="open-settings-btn" aria-label="Mở cài đặt giao diện và dữ liệu">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span class="btn-label-desktop">Cài đặt</span>
         </button>
       </div>
@@ -96,12 +101,11 @@
     <section id="view-dashboard" class="view-panel">
       <div class="hero-card">
         <div class="hero-info">
-          <p class="eyebrow">HỌC PHẦN CT190 · ĐH CẦN THƠ · TỔNG HỢP TÀI LIỆU ÔN THI</p>
+          <p class="eyebrow">HỌC PHẦN CT190 · ĐH CẦN THƠ · TỔNG HỢP ÔN THI</p>
           <h2>Tiến độ sẵn sàng vào phòng thi</h2>
           <p class="hero-desc">
-            Gộp đầy đủ <strong id="hero-mcq-count">80 câu trắc nghiệm</strong> (gồm 52 câu đề thi thử gốc 2023–2024 &amp; 28 câu bổ sung kèm sơ đồ SVG trực quan),
-            <strong id="hero-qa-count">90 thẻ Flashcard Hỏi–Đáp</strong> và <strong id="hero-examples-count">10 bài tập giải mẫu</strong> từng bước theo tài liệu CTU.
-            Tiến độ tự đồng bộ về trang chủ UniTU.
+            Tổng hợp <strong id="hero-mcq-count">80 câu trắc nghiệm</strong> (52 câu đề thi thử 2023–2024 &amp; 28 câu bổ sung kèm sơ đồ SVG),
+            <strong id="hero-qa-count">90 thẻ Flashcard Hỏi–Đáp</strong> và <strong id="hero-examples-count">10 bài tập giải mẫu</strong> theo tài liệu CTU.
           </p>
           <div class="hero-bars">
             <div class="progress-row">
@@ -160,7 +164,7 @@
           <button type="button" class="action-card" id="qa-btn-flash">
             <span class="action-icon" aria-hidden="true">🃏</span>
             <span class="action-body">
-              <strong>Lật thẻ Flashcard 3D chưa thuộc</strong>
+              <strong>Flashcard 3D chưa thuộc</strong>
               <span>90 câu trọng tâm &amp; sơ đồ minh họa CT190</span>
             </span>
           </button>
@@ -168,7 +172,7 @@
             <span class="action-icon" aria-hidden="true">∑</span>
             <span class="action-body">
               <strong>Bảng giải thuật &amp; Bài giải mẫu</strong>
-              <span>So sánh BFS/DFS/A*/Alpha-Beta &amp; bảng vết Open/Close</span>
+              <span>10 bài giải mẫu, bảng vết Open/Close &amp; công thức</span>
             </span>
           </button>
         </div>
@@ -193,11 +197,10 @@
 
     <!-- ==================== VIEW 2: PRACTICE MCQ ==================== -->
     <section id="view-practice" class="view-panel" hidden>
-      <div class="toolbar-card">
-        <div class="toolbar-row">
-          <div class="field-group">
-            <label for="practice-scope">Phạm vi câu hỏi</label>
-            <select id="practice-scope">
+      <div class="toolbar-card toolbar-compact">
+        <div class="toolbar-row toolbar-single-row">
+          <div class="toolbar-left">
+            <select id="practice-scope" aria-label="Phạm vi câu hỏi">
               <option value="all">Tất cả 80 câu trắc nghiệm</option>
               <optgroup label="Theo trạng thái &amp; đặc điểm">
                 <option value="unmastered">Chỉ câu chưa thuộc</option>
@@ -211,22 +214,32 @@
             </select>
           </div>
 
-          <div class="toolbar-checks">
-            <label class="check-pill">
-              <input type="checkbox" id="practice-shuffle-q">
-              <span>Trộn thứ tự câu</span>
-            </label>
-            <label class="check-pill">
-              <input type="checkbox" id="practice-shuffle-opt" checked>
-              <span>Trộn đáp án A/B/C/D</span>
-            </label>
-            <label class="check-pill">
-              <input type="checkbox" id="practice-auto-next">
-              <span>Tự qua câu khi đúng</span>
-            </label>
+          <div class="toolbar-right">
+            <div class="popover-anchor-wrap">
+              <button type="button" class="btn btn-secondary btn-sm" id="practice-opts-btn" popovertarget="practice-opts-popover">
+                <span aria-hidden="true">⚙</span>
+                <span>Tùy chọn</span>
+              </button>
+              <div id="practice-opts-popover" popover="auto" class="opts-popover">
+                <p class="opts-popover-title">Tùy chọn luyện tập</p>
+                <div class="opts-popover-list">
+                  <label class="opts-check-item">
+                    <input type="checkbox" id="practice-shuffle-q">
+                    <span>Trộn thứ tự câu</span>
+                  </label>
+                  <label class="opts-check-item">
+                    <input type="checkbox" id="practice-shuffle-opt" checked>
+                    <span>Trộn đáp án A/B/C/D</span>
+                  </label>
+                  <label class="opts-check-item">
+                    <input type="checkbox" id="practice-auto-next">
+                    <span>Tự qua câu khi đúng</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="practice-restart-btn">↻ Làm lại</button>
           </div>
-
-          <button type="button" class="btn btn-secondary" id="practice-restart-btn">Làm lại bộ này</button>
         </div>
       </div>
 
@@ -266,12 +279,12 @@
           <div class="note-callout" id="pq-note" hidden></div>
 
           <div class="quiz-footer">
-            <button type="button" class="btn btn-secondary" id="pq-prev-btn">← Câu trước</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="pq-prev-btn">← Câu trước</button>
             <div class="quiz-footer-mid">
-              <button type="button" class="btn btn-ghost" id="pq-reveal-btn">Xem đáp án</button>
-              <button type="button" class="btn btn-ghost" id="pq-master-toggle-btn">Đánh dấu đã thuộc</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="pq-reveal-btn">Xem đáp án</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="pq-master-toggle-btn">Đánh dấu đã thuộc</button>
             </div>
-            <button type="button" class="btn btn-primary" id="pq-next-btn">Câu tiếp →</button>
+            <button type="button" class="btn btn-primary btn-sm" id="pq-next-btn">Câu tiếp →</button>
           </div>
 
           <p class="kbd-hint">Phím tắt: <kbd>1</kbd>–<kbd>4</kbd> hoặc <kbd>A</kbd>–<kbd>D</kbd> chọn đáp án · <kbd>←</kbd>/<kbd>→</kbd> chuyển câu · <kbd>S</kbd> gắn sao</p>
@@ -351,7 +364,7 @@
               </select>
             </div>
 
-            <div class="toolbar-checks" style="margin-block: 1rem;">
+            <div class="toolbar-checks exam-checks">
               <label class="check-pill">
                 <input type="checkbox" id="exam-shuffle-q" checked>
                 <span>Trộn thứ tự câu hỏi</span>
@@ -398,7 +411,7 @@
           </div>
           <div class="hud-right">
             <button type="button" class="btn btn-ghost btn-sm" id="exam-quit-btn">Hủy bài</button>
-            <button type="button" class="btn btn-primary" id="exam-submit-btn">Nộp bài</button>
+            <button type="button" class="btn btn-primary btn-sm" id="exam-submit-btn">Nộp bài</button>
           </div>
         </div>
 
@@ -422,9 +435,9 @@
             <div class="options-list" id="eq-options" role="radiogroup" aria-label="Chọn một đáp án"></div>
 
             <div class="quiz-footer">
-              <button type="button" class="btn btn-secondary" id="eq-prev-btn">← Câu trước</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="eq-prev-btn">← Câu trước</button>
               <span class="muted-text" id="eq-status-text">Chưa chọn đáp án</span>
-              <button type="button" class="btn btn-primary" id="eq-next-btn">Câu tiếp →</button>
+              <button type="button" class="btn btn-primary btn-sm" id="eq-next-btn">Câu tiếp →</button>
             </div>
             <p class="kbd-hint">Phím tắt: <kbd>1</kbd>–<kbd>4</kbd> hoặc <kbd>A</kbd>–<kbd>D</kbd> chọn đáp án · <kbd>←</kbd>/<kbd>→</kbd> chuyển câu · <kbd>F</kbd> gắn cờ xem lại</p>
           </article>
@@ -465,7 +478,7 @@
           </div>
         </div>
 
-        <div class="card" style="margin-block: 1.25rem;">
+        <div class="card section-spacer">
           <h3>Phân tích điểm mạnh / điểm yếu theo chương</h3>
           <div class="chapter-breakdown" id="res-breakdown"></div>
         </div>
@@ -486,40 +499,34 @@
 
     <!-- ==================== VIEW 4: FLASHCARDS (90 QA) ==================== -->
     <section id="view-flashcards" class="view-panel" hidden>
-      <div class="toolbar-card">
-        <div class="toolbar-row">
+      <div class="toolbar-card toolbar-compact">
+        <div class="toolbar-row fc-toolbar-row">
           <div class="segmented" role="group" aria-label="Chế độ xem Flashcard">
-            <button type="button" class="seg-btn" id="fc-mode-card" aria-pressed="true">Thẻ lật 3D (Flashcard)</button>
-            <button type="button" class="seg-btn" id="fc-mode-list" aria-pressed="false">Đọc nhanh (Accordion)</button>
+            <button type="button" class="seg-btn" id="fc-mode-card" aria-pressed="true">Thẻ lật 3D</button>
+            <button type="button" class="seg-btn" id="fc-mode-list" aria-pressed="false">Danh sách</button>
           </div>
 
-          <div class="field-group">
-            <label for="fc-chapter">Chương</label>
-            <select id="fc-chapter">
+          <div class="fc-toolbar-filters">
+            <select id="fc-chapter" aria-label="Lọc thẻ theo chương">
               <option value="all">Tất cả các chương (90 thẻ)</option>
             </select>
-          </div>
-
-          <div class="field-group">
-            <label for="fc-status">Trạng thái</label>
-            <select id="fc-status">
-              <option value="all">Tất cả thẻ</option>
+            <select id="fc-status" aria-label="Lọc thẻ theo trạng thái">
+              <option value="all">Tất cả trạng thái</option>
               <option value="unmastered">Chưa thuộc</option>
               <option value="review">Cần ôn lại</option>
               <option value="mastered">Đã thuộc</option>
             </select>
+            <label class="check-pill check-pill-sm">
+              <input type="checkbox" id="fc-shuffle">
+              <span>Trộn thẻ</span>
+            </label>
           </div>
-
-          <label class="check-pill">
-            <input type="checkbox" id="fc-shuffle">
-            <span>Trộn thẻ</span>
-          </label>
         </div>
       </div>
 
       <div id="fc-empty" class="empty-state" hidden>
         <h2>Tuyệt vời! Không còn thẻ nào trong bộ lọc này</h2>
-        <p>Bạn đã hoàn thành nhóm thẻ này. Chọn "Tất cả thẻ" hoặc chuyển sang chương khác nhé.</p>
+        <p>Bạn đã hoàn thành nhóm thẻ này. Chọn "Tất cả trạng thái" hoặc chuyển sang chương khác nhé.</p>
         <button type="button" class="btn btn-primary" id="fc-reset-filter-btn">Xem tất cả thẻ</button>
       </div>
 
@@ -531,41 +538,41 @@
         </div>
 
         <div class="flashcard-shell" id="fc-shell">
-          <button type="button" class="flashcard-3d" id="fc-card-btn" aria-expanded="false" aria-label="Bấm hoặc nhấn phím Space để lật thẻ xem đáp án">
-            <span class="fc-inner">
-              <span class="fc-face fc-front">
-                <span class="fc-face-top">
+          <div class="flashcard-3d" id="fc-card-btn" role="button" tabindex="0" aria-expanded="false" aria-label="Bấm hoặc nhấn phím Space để lật thẻ xem đáp án">
+            <div class="fc-inner">
+              <div class="fc-face fc-front">
+                <div class="fc-face-top">
                   <span class="tag tag-primary" id="fc-card-num">Thẻ 1</span>
                   <span class="tag" id="fc-card-ch">Chương 1</span>
                   <span class="tag tag-subtle" id="fc-card-status-tag">Mới</span>
-                </span>
-                <span class="fc-prompt" id="fc-front-text"></span>
+                </div>
+                <div class="fc-prompt" id="fc-front-text"></div>
                 <div id="fc-front-diagram" class="fc-diagram" hidden></div>
-                <span class="fc-tap-hint">Bấm vào thẻ hoặc nhấn <kbd>Space</kbd> để lật 3D xem đáp án</span>
-              </span>
-              <span class="fc-face fc-back">
-                <span class="fc-face-top">
+                <div class="fc-tap-hint">Bấm vào thẻ hoặc nhấn <kbd>Space</kbd> để lật 3D xem đáp án</div>
+              </div>
+              <div class="fc-face fc-back">
+                <div class="fc-face-top">
                   <span class="tag tag-mastered">Đáp án</span>
                   <span class="tag" id="fc-card-ch-back">Chương 1</span>
-                </span>
-                <span class="fc-answer" id="fc-back-text"></span>
-                <span class="fc-full-context" id="fc-back-full" hidden></span>
-                <span class="fc-note-inline" id="fc-back-note" hidden></span>
-              </span>
-            </span>
-          </button>
+                </div>
+                <div class="fc-answer" id="fc-back-text"></div>
+                <div class="fc-full-context" id="fc-back-full" hidden></div>
+                <div class="fc-note-inline" id="fc-back-note" hidden></div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="fc-controls">
-          <button type="button" class="btn btn-secondary" id="fc-prev-btn">← Thẻ trước</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="fc-prev-btn">← Thẻ trước</button>
           <div class="fc-rate-group" id="fc-rate-group">
-            <button type="button" class="btn btn-rate-hard" data-rate="again">✗ Chưa nhớ <kbd>1</kbd></button>
-            <button type="button" class="btn btn-rate-mid" data-rate="review">↻ Hơi quên <kbd>2</kbd></button>
-            <button type="button" class="btn btn-rate-ok" data-rate="mastered">✓ Đã thuộc <kbd>3</kbd></button>
+            <button type="button" class="btn btn-sm btn-rate-hard" data-rate="again">✗ Chưa nhớ <kbd>1</kbd></button>
+            <button type="button" class="btn btn-sm btn-rate-mid" data-rate="review">↻ Hơi quên <kbd>2</kbd></button>
+            <button type="button" class="btn btn-sm btn-rate-ok" data-rate="mastered">✓ Đã thuộc <kbd>3</kbd></button>
           </div>
-          <button type="button" class="btn btn-secondary" id="fc-next-btn">Thẻ sau →</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="fc-next-btn">Thẻ sau →</button>
         </div>
-        <p class="kbd-hint" style="text-align: center;">Phím tắt: <kbd>Space</kbd> lật thẻ · <kbd>1</kbd> Chưa nhớ (lặp lại sau 3 thẻ) · <kbd>2</kbd> Hơi quên · <kbd>3</kbd> Đã thuộc</p>
+        <p class="kbd-hint kbd-hint-center">Phím tắt: <kbd>Space</kbd> lật thẻ · <kbd>1</kbd> Chưa nhớ (lặp lại sau 3 thẻ) · <kbd>2</kbd> Hơi quên · <kbd>3</kbd> Đã thuộc</p>
       </div>
 
       <section id="fc-list-stage" class="accordion" aria-labelledby="fc-list-heading" hidden>
@@ -580,96 +587,120 @@
       </section>
     </section>
 
-    <!-- ==================== VIEW 5: LOOKUP, ALGO TABLE & WORKED EXAMPLES ==================== -->
+    <!-- ==================== VIEW 5: LOOKUP (4 FOCUSED SUB-TABS) ==================== -->
     <section id="view-lookup" class="view-panel" hidden>
-      <div class="toolbar-card">
-        <search>
+      <div class="lookup-header-card">
+        <search class="lookup-search-bar">
           <div class="search-grid">
             <div class="field-group search-input-wrap">
-              <label for="lookup-query">Tìm kiếm toàn bộ ngân hàng (hỗ trợ gõ không dấu, ví dụ: "a*", "alpha-beta", "csp", "manhattan", "hop giai")</label>
-              <input type="search" id="lookup-query" placeholder="Nhập thuật toán, số câu, khái niệm, bài mẫu..." autocomplete="off">
+              <label for="lookup-query" class="visually-hidden">Tìm kiếm toàn bộ ngân hàng CT190 (hỗ trợ gõ không dấu)</label>
+              <input type="search" id="lookup-query" placeholder="Tìm nhanh toàn bộ CT190 (không dấu): a*, alpha-beta, csp, manhattan, hop giai..." autocomplete="off">
             </div>
             <div class="field-group">
-              <label for="lookup-source">Nguồn nội dung</label>
-              <select id="lookup-source">
-                <option value="all">Tất cả (TN + Flashcard + Bài mẫu)</option>
+              <label for="lookup-source" class="visually-hidden">Nguồn nội dung</label>
+              <select id="lookup-source" aria-label="Nguồn nội dung">
+                <option value="all">Tất cả nguồn (TN + Thẻ + Mẫu)</option>
                 <option value="mcq">Trắc nghiệm (80 câu)</option>
                 <option value="qa">Flashcard Hỏi–Đáp (90 thẻ)</option>
                 <option value="examples">Bài tập giải mẫu (10 bài)</option>
-                <option value="diagram">Chỉ mục có hình đồ thị / cây / bản đồ</option>
-                <option value="note">Chỉ mục có lời giải / lưu ý đề gốc</option>
+                <option value="diagram">Chỉ mục có sơ đồ / đồ thị</option>
+                <option value="note">Chỉ mục có lời giải / lưu ý</option>
               </select>
             </div>
             <div class="field-group">
-              <label for="lookup-chapter">Chương</label>
-              <select id="lookup-chapter">
+              <label for="lookup-chapter" class="visually-hidden">Chương</label>
+              <select id="lookup-chapter" aria-label="Lọc theo chương">
                 <option value="all">Tất cả các chương</option>
               </select>
             </div>
           </div>
         </search>
-        <div class="lookup-quick-nav" aria-label="Chuyển nhanh đến mục trong trang tra cứu">
-          <a class="jump-chip" href="#algo-table-section">Bảng so sánh giải thuật</a>
-          <a class="jump-chip" href="#worked-examples-section">Kho bài tập giải mẫu</a>
-          <a class="jump-chip" href="#cheatsheet-section">Bảng mẹo ôn thi nhanh</a>
-          <a class="jump-chip jump-chip-primary" href="#lookup-results-section">Kết quả tra cứu (<span id="lookup-jump-count">180</span>)</a>
-          <a class="jump-chip" href="#sources-section">Tài liệu nguồn</a>
+
+        <div class="lookup-tablist" id="lookup-tablist" role="tablist" aria-label="Phân mục tra cứu CT190">
+          <button type="button" role="tab" class="lookup-tab" id="lookup-tab-search" data-lookup-tab="search" aria-selected="true" tabindex="0">
+            <span>Tra cứu</span>
+            <span class="tab-count" id="lookup-tab-search-count">180</span>
+          </button>
+          <button type="button" role="tab" class="lookup-tab" id="lookup-tab-examples" data-lookup-tab="examples" aria-selected="false" tabindex="-1">
+            <span>Bài giải mẫu</span>
+            <span class="tab-count" id="lookup-tab-examples-count">10</span>
+          </button>
+          <button type="button" role="tab" class="lookup-tab" id="lookup-tab-algo" data-lookup-tab="algo" aria-selected="false" tabindex="-1">
+            <span>Bảng giải thuật</span>
+          </button>
+          <button type="button" role="tab" class="lookup-tab" id="lookup-tab-cheatsheet" data-lookup-tab="cheatsheet" aria-selected="false" tabindex="-1">
+            <span>Mẹo &amp; Công thức</span>
+          </button>
         </div>
       </div>
 
-      <section class="card" id="algo-table-section" aria-labelledby="algo-table-heading">
-        <div class="section-header-row">
-          <h2 id="algo-table-heading">Bảng so sánh giải thuật CT190</h2>
-          <span class="muted-text">Cuộn ngang hoặc xem dạng thẻ xếp chồng trên màn hình nhỏ</span>
-        </div>
-        <div id="algo-table-container"></div>
-      </section>
+      <!-- SUB-TAB 1: SEARCH RESULTS (PAGINATED 20 / PAGE) -->
+      <div id="lookup-panel-search" role="tabpanel" aria-labelledby="lookup-tab-search">
+        <section class="accordion card" aria-labelledby="lookup-results-heading">
+          <div class="section-header-row">
+            <div class="lookup-results-head-left">
+              <h2 id="lookup-results-heading">Kết quả tra cứu (<span id="lookup-count">180</span>)</h2>
+              <span class="muted-text" id="lookup-showing-text">Đang hiện 20 / 180 kết quả</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" commandfor="lookup-results" command="--toggle-all" aria-expanded="false">
+              <span class="expand">Mở tất cả</span>
+              <span class="collapse">Thu gọn tất cả</span>
+            </button>
+          </div>
+          <div id="lookup-results" class="accordion-list"></div>
+          <div class="lookup-pagination" id="lookup-pagination" hidden>
+            <span class="muted-text" id="lookup-page-status">Đang hiện 20 / 180 kết quả</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="lookup-load-more-btn">Xem thêm (+20)</button>
+          </div>
+        </section>
+      </div>
 
-      <section class="accordion card" id="worked-examples-section" style="margin-top: 1.25rem;" aria-labelledby="worked-examples-heading">
-        <div class="section-header-row">
-          <h2 id="worked-examples-heading">Kho Bài tập giải mẫu từ Tài liệu CTU (77 trang)</h2>
-          <button type="button" class="btn btn-secondary btn-sm" commandfor="worked-examples-items" command="--toggle-all" aria-expanded="false">
-            <span class="expand">Mở tất cả bài mẫu</span>
-            <span class="collapse">Thu gọn tất cả</span>
-          </button>
-        </div>
-        <p class="muted-text" style="margin-top: 0; margin-bottom: 0.85rem;">Mỗi bài giải mẫu gồm sơ đồ minh họa, các bước suy diễn, bảng vết Open/Close (nếu có) và mẹo tránh bẫy khi làm bài thi.</p>
-        <div id="worked-examples-items" class="accordion-list"></div>
-      </section>
+      <!-- SUB-TAB 2: WORKED EXAMPLES (10) -->
+      <div id="lookup-panel-examples" role="tabpanel" aria-labelledby="lookup-tab-examples" hidden>
+        <section class="accordion card" aria-labelledby="worked-examples-heading">
+          <div class="section-header-row">
+            <h2 id="worked-examples-heading">Kho Bài tập giải mẫu CT190 (Tài liệu CTU)</h2>
+            <button type="button" class="btn btn-secondary btn-sm" commandfor="worked-examples-items" command="--toggle-all" aria-expanded="false">
+              <span class="expand">Mở tất cả bài mẫu</span>
+              <span class="collapse">Thu gọn tất cả</span>
+            </button>
+          </div>
+          <div class="chip-filter-row" id="examples-chapter-filters" role="group" aria-label="Lọc bài giải mẫu theo chương"></div>
+          <div id="worked-examples-items" class="accordion-list"></div>
+        </section>
+      </div>
 
-      <section class="accordion card" id="cheatsheet-section" style="margin-top: 1.25rem;" aria-labelledby="cheatsheet-heading">
-        <div class="section-header-row">
-          <h2 id="cheatsheet-heading">Bảng mẹo ôn thi nhanh: Công thức · Độ phức tạp · Quy tắc suy diễn</h2>
-          <button type="button" class="btn btn-secondary btn-sm" commandfor="cheatsheet-items" command="--toggle-all" aria-expanded="false">
-            <span class="expand">Mở tất cả mục mẹo</span>
-            <span class="collapse">Thu gọn tất cả</span>
-          </button>
-        </div>
-        <div id="cheatsheet-items" class="accordion-list"></div>
-      </section>
+      <!-- SUB-TAB 3: ALGORITHM COMPARISON TABLE -->
+      <div id="lookup-panel-algo" role="tabpanel" aria-labelledby="lookup-tab-algo" hidden>
+        <section class="card" aria-labelledby="algo-table-heading">
+          <div class="section-header-row">
+            <h2 id="algo-table-heading">Bảng so sánh 9 giải thuật tìm kiếm CT190</h2>
+            <span class="muted-text">Đầy đủ 4 nhóm: Tìm kiếm mù, Heuristic, Cục bộ và Đối kháng</span>
+          </div>
+          <div id="algo-table-container"></div>
+        </section>
+      </div>
 
-      <section class="accordion card" id="lookup-results-section" style="margin-top: 1.25rem;" aria-labelledby="lookup-results-heading">
-        <div class="section-header-row">
-          <h2 id="lookup-results-heading">Kết quả tra cứu toàn bộ (<span id="lookup-count">180</span>)</h2>
-          <button type="button" class="btn btn-secondary btn-sm" commandfor="lookup-results" command="--toggle-all" aria-expanded="false">
-            <span class="expand">Mở tất cả</span>
-            <span class="collapse">Thu gọn tất cả</span>
-          </button>
-        </div>
-        <p class="muted-text" style="margin-top: 0; margin-bottom: 0.75rem;">Mẹo: bạn có thể dùng <kbd>Ctrl</kbd>+<kbd>F</kbd> của trình duyệt — các mục đóng sẽ tự động mở ra khi tìm trúng chữ bên trong.</p>
-        <div id="lookup-results" class="accordion-list"></div>
-      </section>
+      <!-- SUB-TAB 4: CHEATSHEET 2-COL GRID + SOURCES -->
+      <div id="lookup-panel-cheatsheet" role="tabpanel" aria-labelledby="lookup-tab-cheatsheet" hidden>
+        <section aria-labelledby="cheatsheet-heading">
+          <div class="section-header-row">
+            <h2 id="cheatsheet-heading" class="section-title">Bảng mẹo ôn thi nhanh: Công thức · Độ phức tạp · Quy tắc suy diễn</h2>
+          </div>
+          <div id="cheatsheet-grid" class="cheatsheet-cards-grid"></div>
+        </section>
 
-      <section class="card" id="sources-section" style="margin-top: 1.25rem;" aria-labelledby="sources-heading">
-        <h2 id="sources-heading">Tài liệu nguồn &amp; Phạm vi ôn thi CT190</h2>
-        <div class="sources-grid" id="sources-list"></div>
-      </section>
+        <section class="card section-spacer" id="sources-section" aria-labelledby="sources-heading">
+          <h2 id="sources-heading">Tài liệu nguồn &amp; Phạm vi ôn thi CT190</h2>
+          <div class="sources-grid" id="sources-list"></div>
+        </section>
+      </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><a href="../index.html" style="color:var(--brand);font-weight:700;text-decoration:none;">UniTU</a> · Học phần <strong>Nhập môn Trí tuệ nhân tạo (CT190)</strong></p>
+      <p><a href="../index.html" class="footer-brand-link">UniTU</a> · Học phần <strong>Nhập môn Trí tuệ nhân tạo (CT190)</strong></p>
       <p class="muted-text">Dữ liệu lưu cục bộ trên trình duyệt · Hoạt động hoàn toàn offline.</p>
     </div>
   </footer>
@@ -754,6 +785,29 @@
       <button type="submit" value="cancel" class="btn btn-secondary">Hủy</button>
       <button type="submit" value="confirm" class="btn btn-primary" id="confirm-ok-btn">Đồng ý</button>
     </form>
+  </dialog>
+
+  <!-- ==================== DIAGRAM LIGHTBOX DIALOG ==================== -->
+  <dialog id="diagram-lightbox" class="modal-dialog modal-lightbox" closedby="any" aria-labelledby="lightbox-title">
+    <div class="modal-header lightbox-header">
+      <div class="lightbox-title-wrap">
+        <h2 id="lightbox-title">Sơ đồ minh họa</h2>
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+      </div>
+      <div class="lightbox-toolbar">
+        <div class="zoom-controls" role="group" aria-label="Điều chỉnh tỷ lệ phóng to sơ đồ">
+          <button type="button" class="icon-btn btn-sm" id="lightbox-zoom-out" aria-label="Thu nhỏ sơ đồ">−</button>
+          <button type="button" class="btn btn-secondary btn-sm zoom-reset-btn" id="lightbox-zoom-reset" aria-label="Đặt lại tỷ lệ 100%">100%</button>
+          <button type="button" class="icon-btn btn-sm" id="lightbox-zoom-in" aria-label="Phóng to sơ đồ">+</button>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="icon-btn" aria-label="Đóng xem sơ đồ">✕</button>
+        </form>
+      </div>
+    </div>
+    <div class="lightbox-viewport" id="lightbox-viewport">
+      <div class="lightbox-stage" id="lightbox-stage"></div>
+    </div>
   </dialog>
 
   <div id="live-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>

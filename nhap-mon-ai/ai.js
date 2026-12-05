@@ -17,6 +17,7 @@
   const WORKED_EXAMPLES = Array.isArray(META.workedExamples) ? META.workedExamples : [];
   const STORAGE_KEY = META.storageKey || "ct190_ai_study_v1";
   const LETTERS = ["A", "B", "C", "D", "E", "F"];
+  const LOOKUP_PAGE_SIZE = 20;
 
   const CHAPTER_MAP = Object.fromEntries((META.chapters || []).map((c) => [c.id, c]));
   const SET_MAP = Object.fromEntries((META.sets || []).map((s) => [s.id, s]));
@@ -52,6 +53,282 @@
       .replace(/"/g, "&quot;");
   }
 
+  function unescapeEntities(str) {
+    return str
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&");
+  }
+
+  // ==================== SAFE KATEX + OFFLINE MATH FORMATTER ====================
+  const mathCache = new Map();
+
+  function renderLatexSnippet(latex, escapedOriginal) {
+    if (typeof window.katex?.renderToString === "function") {
+      try {
+        return window.katex.renderToString(latex, {
+          throwOnError: false,
+          strict: "ignore",
+          displayMode: false
+        });
+      } catch {
+        // Fallback below if KaTeX fails on an edge case
+      }
+    }
+    return `<span class="math-fallback">${escapedOriginal}</span>`;
+  }
+
+  function toLatexCommon(raw) {
+    return raw
+      .replace(/−/g, "-")
+      .replace(/×/g, " \\times ")
+      .replace(/·/g, " \\cdot ")
+      .replace(/\*/g, " \\cdot ")
+      .replace(/≤|<=/g, " \\le ")
+      .replace(/≥|>=/g, " \\ge ")
+      .replace(/≠|!=/g, " \\neq ")
+      .replace(/∈/g, " \\in ")
+      .replace(/⊆/g, " \\subseteq ")
+      .replace(/∅/g, "\\emptyset")
+      .replace(/∞/g, "\\infty")
+      .replace(/ε/g, "\\varepsilon")
+      .replace(/(?<!\\)\balpha\b/g, "\\alpha")
+      .replace(/(?<!\\)\bbeta\b/g, "\\beta")
+      .replace(/α/g, "\\alpha")
+      .replace(/β/g, "\\beta")
+      .replace(/⌊/g, "\\lfloor ")
+      .replace(/⌋/g, " \\rfloor")
+      .replace(/x_goal/g, "x_{\\text{goal}}")
+      .replace(/y_goal/g, "y_{\\text{goal}}")
+      .replace(/r_goal/g, "r_{\\text{goal}}")
+      .replace(/c_goal/g, "c_{\\text{goal}}")
+      .replace(/x_đích/g, "x_{\\text{đích}}")
+      .replace(/y_đích/g, "y_{\\text{đích}}")
+      .replace(/xG\b/g, "x_G")
+      .replace(/yG\b/g, "y_G")
+      .replace(/g_new/g, "g_{\\text{new}}")
+      .replace(/h\s*\\cdot\s*\(/g, "h^*(")
+      .replace(/h\s*\\cdot\s*(?=$|[\s,.)])/g, "h^*")
+      .replace(/C\s*\\cdot\s*\//g, "C^*/")
+      .replace(/\bh1\b/g, "h_1")
+      .replace(/\bh2\b/g, "h_2")
+      .replace(/\b10X([1-9])\b/g, "10 X_$1")
+      .replace(/\bH([ij1-9])\b/g, "H_$1")
+      .replace(/\bV([ij])\b/g, "V_$1")
+      .replace(/\bX([ij1-9])\b/g, "X_$1")
+      .replace(/\bC([1-9])\b/g, "C_$1")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function toLatexLogic(raw) {
+    return raw
+      .replace(/¬/g, "\\neg ")
+      .replace(/∧/g, " \\land ")
+      .replace(/∨/g, " \\lor ")
+      .replace(/↔/g, " \\leftrightarrow ")
+      .replace(/→/g, " \\to ")
+      .replace(/≡/g, " \\equiv ")
+      .replace(/⊨/g, " \\models ")
+      .replace(/(?<!\\)\balpha\b/g, "\\alpha")
+      .replace(/α/g, "\\alpha")
+      .replace(/□/g, "\\square")
+      .replace(/\bKB\b/g, "\\text{KB}")
+      .replace(/\bTrue\b/g, "\\text{True}")
+      .replace(/\bFalse\b/g, "\\text{False}")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function trimUnbalancedParens(str) {
+    let lead = "";
+    let trail = "";
+    let core = str;
+
+    // Trim unmatched leading/trailing spaces first
+    const leadWs = core.match(/^\s*/)[0];
+    const trailWs = core.match(/\s*$/)[0];
+    lead += leadWs;
+    trail = trailWs + trail;
+    core = core.trim();
+
+    let changed = true;
+    while (changed && core.length > 0) {
+      changed = false;
+      let depth = 0;
+      let minDepth = 0;
+      for (let i = 0; i < core.length; i++) {
+        if (core[i] === "(") depth++;
+        else if (core[i] === ")") {
+          depth--;
+          if (depth < minDepth) minDepth = depth;
+        }
+      }
+      if (minDepth < 0 && core.endsWith(")")) {
+        core = core.slice(0, -1);
+        trail = ")" + trail;
+        changed = true;
+      } else if (depth > 0 && core.startsWith("(")) {
+        core = core.slice(1);
+        lead = lead + "(";
+        changed = true;
+      }
+    }
+    return { lead, core, trail };
+  }
+
+  function formatMathHTML(rawText) {
+    const src = String(rawText ?? "");
+    if (!src) return "";
+
+    const hasKatex = typeof window.katex?.renderToString === "function";
+    const cacheKey = (hasKatex ? "k:" : "f:") + src;
+    if (mathCache.has(cacheKey)) return mathCache.get(cacheKey);
+
+    // 1. Escape HTML FIRST for strict XSS safety
+    let text = escapeHTML(src);
+    const tokens = [];
+
+    const stash = (escapedChunk, latexFn) => {
+      const idx = tokens.length;
+      const rawChunk = unescapeEntities(escapedChunk);
+      const latex = latexFn(rawChunk);
+      tokens.push(renderLatexSnippet(latex, escapedChunk));
+      return `\u0000M${idx}\u0000`;
+    };
+
+    // Pass 1: Propositional logic formulas & equivalences (must contain ¬, ∧, ∨, ↔, ≡, ⊨ or P→Q / S→R)
+    const LOGIC_ATOM = "(?:KB|True|False|alpha|α|□|(?<![A-Za-zÀ-ỹ0-9_])[A-Z](?![A-Za-zÀ-ỹ0-9_]))";
+    const LOGIC_TERM = `(?:\\(*\\s*¬*\\s*\\(*\\s*${LOGIC_ATOM}\\s*\\)*)`;
+    const LOGIC_EXPR_RE = new RegExp(
+      `\\(*\\s*¬*\\s*${LOGIC_TERM}(?:\\s*(?:∧|∨|→|↔|≡|⊨)\\s*\\(*\\s*¬*\\s*${LOGIC_TERM})+\\s*\\)*`,
+      "g"
+    );
+    text = text.replace(LOGIC_EXPR_RE, (match) => {
+      const { lead, core, trail } = trimUnbalancedParens(match);
+      if (!core) return match;
+      const hasStrictOp = /[¬∧∨↔≡⊨]/.test(core);
+      const isCleanLogicImp = /^(?:\(\s*)?[PQRST]\s*→\s*[PQRST](?:\s*\))?$/.test(core);
+      if (!hasStrictOp && !isCleanLogicImp) return match;
+      return lead + stash(core, toLatexLogic) + trail;
+    });
+
+    // Standalone negated logic expressions like ¬(A ∧ B) already handled above, plus ¬Q, ¬P, ¬α, ¬alpha
+    text = text.replace(/¬(?:\s*alpha\b|α|(?<![A-Za-zÀ-ỹ0-9_])[A-Z](?![A-Za-zÀ-ỹ0-9_]))/g, (m) =>
+      stash(m, toLatexLogic)
+    );
+
+    // Pass 2: Manhattan, Euclidean & absolute-value formulas
+    // e.g. h(x, y) = |x - x_goal| + |y - y_goal|, |x - x_goal| + |y - y_goal|, |r - r_goal| + |c - c_goal|, |x - xG| + |y - yG|
+    text = text.replace(
+      /(?:[hd]\s*(?:\([a-z,\s]+\))?\s*=\s*)?\|[^|\n<>&]{1,22}\|\s*\+\s*\|[^|\n<>&]{1,22}\|(?:\s*=\s*\d+)?/g,
+      (m) => stash(m, toLatexCommon)
+    );
+    // Euclidean squared distance: (x - x_goal)^2 + (y - y_goal)^2
+    text = text.replace(
+      /\([a-z]\s*-\s*[a-z_]+\)\^2\s*\+\s*\([a-z]\s*-\s*[a-z_]+\)\^2/g,
+      (m) => stash(m, toLatexCommon)
+    );
+    // h(x, y, z) = min(|x - 7|, |y - 7|, |z - 7|) and h(x, y, z) = |z - 7|
+    text = text.replace(
+      /h\(x,\s*y,\s*z\)\s*=\s*(?:min\([^)\n]+\)|\|z\s*-\s*7\|)/g,
+      (m) => stash(m, (r) => toLatexCommon(r).replace(/\bmin\(/g, "\\min("))
+    );
+
+    // Pass 3: CSP & n-Queens constraints
+    text = text.replace(
+      /\|(?:Hi|Xi|u)\s*[-−]\s*(?:Hj|Xj|v)\|\s*(?:≠|!=|≥|&gt;=|&gt;)\s*(?:\|i\s*[-−]\s*j\||[12])/g,
+      (m) => stash(m, toLatexCommon)
+    );
+    text = text.replace(
+      /\bHi\s*\+\s*Hj\s*(?:≠|!=)\s*i\s*\+\s*j\b/g,
+      (m) => stash(m, toLatexCommon)
+    );
+    text = text.replace(
+      /\b(?:Hi\s*(?:≠|!=)\s*Hj|Vi\s*(?:≠|!=)\s*Vj)\b/g,
+      (m) => stash(m, toLatexCommon)
+    );
+
+    // Pass 4: Cryptarithmetic column equations (D + E = 10*C1 + Y, 10*X1 + N − O = T, etc.)
+    text = text.replace(
+      /(?:\b10\s*[*·]?\s*[CX][1-5]|\b[A-Z](?:[1-5])?\b)(?:\s*[+\-−]\s*(?:10\s*[*·]?\s*[CX][1-5]|[2-9]?[A-Z](?:[1-5])?))+\s*=\s*(?:10\s*[*·]?\s*[CX][1-5]|[2-9]?[A-Z](?:[1-5])?)(?:\s*[+\-−]\s*(?:10\s*[*·]?\s*[CX][1-5]|[2-9]?[A-Z](?:[1-5])?))*/g,
+      (m) => {
+        if (!/(?:10\s*[*·]?\s*[CX][1-5]|[CX][1-5]|[+\-−].*=)/.test(m)) return m;
+        return stash(m, toLatexCommon);
+      }
+    );
+
+    // Pass 5: Heuristic & Search equations/inequalities
+    // e.g. f(n) = g(n) + h(n), f(n) = h(n), f(n) = g(n), 0 <= h(n) <= h*(n), h1(n) <= h2(n) <= h*(n)
+    text = text.replace(
+      /\bf\(n\)\s*=\s*g\(n\)\s*\+\s*h\(n\)|\bf\(n\)\s*=\s*[gh]\(n\)|\bf\s*=\s*g\s*\+\s*h\b|\bf\s*=\s*[gh]\b/g,
+      (m) => stash(m, toLatexCommon)
+    );
+    text = text.replace(
+      /\b(?:0\s*(?:≤|&lt;=)\s*)?h[12]?\(n\)\s*(?:≤|&lt;=|≥|&gt;=)\s*h[12*]?\(n\)(?:\s*(?:≤|&lt;=)\s*h\*\(n\))?/g,
+      (m) => stash(m, toLatexCommon)
+    );
+    text = text.replace(
+      /\b(?:g_new\(m\)\s*=\s*g\(n\)\s*\+\s*c\(n,\s*m\)|f\(m\)\s*=\s*g_new\(m\)\s*\+\s*h\(m\)|g\(m\)\s*=\s*g_new\(m\)|g_new\(m\)\s*&lt;\s*g\(m\)|h\(D\)\s*&lt;=\s*w\(D,\s*B\)\s*\+\s*h\(B\)|h1\s*≤\s*h\*)/g,
+      (m) => stash(m, toLatexCommon)
+    );
+    text = text.replace(
+      /\b[fgh]\([AB]\)\s*(?:=|&lt;|&gt;)\s*[fgh]\([AB]\)/g,
+      (m) => stash(m, toLatexCommon)
+    );
+
+    // Pass 6: Big-O complexity & powers
+    text = text.replace(
+      /\bO\(\s*b\^\(1\+⌊C\*\/ε⌋\)\s*\)/g,
+      (m) => stash(m, () => "O(b^{1+\\lfloor C^*/\\varepsilon \\rfloor})")
+    );
+    text = text.replace(
+      /\bO\(\s*b\^\(m\/2\)\s*\)/g,
+      (m) => stash(m, () => "O(b^{m/2})")
+    );
+    text = text.replace(
+      /\bO\(\s*(?:b\^[dml]|b\s*[*·]\s*[dml]|1)\s*\)/g,
+      (m) => stash(m, (r) => toLatexCommon(r).replace(/b\^([dml])/g, "b^{$1}"))
+    );
+    text = text.replace(
+      /(?:\|D\|\^n|\{0,\s*1\}(?:\^4|⁴)|\b2\^n\s*-\s*1\b|\b3\^n\b|\b2\^2\s*-\s*1\s*=\s*3\b|\b3\^2\s*=\s*9\b|\b9\^9\b|\b3\^8\b)/g,
+      (m) => stash(m, (r) =>
+        r
+          .replace(/\{0,\s*1\}(?:\^4|⁴)/g, "\\{0, 1\\}^4")
+          .replace(/\^([a-z0-9]+)/gi, "^{$1}")
+      )
+    );
+
+    // Pass 7: Alpha-Beta update rules & inequalities
+    text = text.replace(
+      /(?:(?:α|\balpha)\s*=\s*max\((?:α|alpha),\s*v\)|(?:β|\bbeta)\s*=\s*min\((?:β|beta),\s*v\))/g,
+      (m) => stash(m, (r) => toLatexCommon(r).replace(/\bmax\(/g, "\\max(").replace(/\bmin\(/g, "\\min("))
+    );
+    text = text.replace(
+      /(?:(?:α|\balpha)\s*(?:=\s*-?\d+\s*)?(?:≥|&gt;=|≤|&lt;=|&lt;|&gt;)\s*(?:β|beta)(?:\s*=\s*-?\d+)?|(?:β|\bbeta)\s*(?:=\s*-?\d+\s*)?(?:≤|&lt;=|≥|&gt;=|&lt;|&gt;)\s*(?:α|alpha)(?:\s*=\s*-?\d+)?)/g,
+      (m) => stash(m, toLatexCommon)
+    );
+    text = text.replace(/\bc\s*≥\s*ε\s*&gt;\s*0\b/g, (m) => stash(m, toLatexCommon));
+
+    // Pass 8: Clean standalone function & inequality tokens
+    text = text.replace(
+      /\b(?:h\*\(n\)|[fgh][12]?\(n\))\b/g,
+      (m) => stash(m, toLatexCommon)
+    );
+    text = text.replace(
+      /(?<![A-Za-zÀ-ỹ0-9_])(?:i\s*(?:≠|!=)\s*j|[MHVCF]\s*(?:≠|!=)\s*0)(?![A-Za-zÀ-ỹ0-9_])/g,
+      (m) => stash(m, toLatexCommon)
+    );
+
+    // Restore placeholders
+    const out = text.replace(/\u0000M(\d+)\u0000/g, (_, idx) => tokens[Number(idx)] ?? "");
+
+    if (mathCache.size > 2000) mathCache.clear();
+    mathCache.set(cacheKey, out);
+    return out;
+  }
+
   function formatTime(sec) {
     const s = Math.max(0, Math.floor(sec));
     const m = Math.floor(s / 60);
@@ -67,15 +344,13 @@
     return CHAPTER_MAP[cid]?.title || "";
   }
 
+  // ==================== DIAGRAMS & INTERACTIVE LIGHTBOX ====================
   let diagramRenderSeq = 0;
 
-  function renderDiagramHTML(id) {
-    if (!id || typeof window.renderAIDiagram !== "function") return "";
-    const raw = window.renderAIDiagram(id) || "";
-    if (!raw) return "";
+  function uniquifySvgIds(svgMarkup) {
     const suffix = `-d${++diagramRenderSeq}`;
     const ids = [];
-    let html = raw.replace(/\bid="([^"]+)"/g, (_, orig) => {
+    let html = svgMarkup.replace(/\bid="([^"]+)"/g, (_, orig) => {
       ids.push(orig);
       return `id="${orig}${suffix}"`;
     });
@@ -87,7 +362,83 @@
     return html;
   }
 
-  function renderResponsiveTableHTML(tableData, captionId) {
+  function renderDiagramHTML(id, { clickableStage = true } = {}) {
+    if (!id || typeof window.renderAIDiagram !== "function") return "";
+    const raw = window.renderAIDiagram(id) || "";
+    if (!raw) return "";
+    let html = uniquifySvgIds(raw);
+    const safeId = escapeHTML(id);
+    const zoomBtn =
+      `<button type="button" class="diagram-zoom-btn" data-zoom-diagram="${safeId}" aria-label="Phóng to sơ đồ">` +
+      `<span aria-hidden="true">⤢</span><span>Phóng to</span>` +
+      `</button>`;
+
+    html = html.replace(
+      /<figure class="diagram-figure">/,
+      `<figure class="diagram-figure" data-diagram-id="${safeId}">${zoomBtn}`
+    );
+
+    if (clickableStage) {
+      html = html.replace(
+        /<div class="diagram-stage">/,
+        `<div class="diagram-stage is-zoomable" data-zoom-diagram="${safeId}" title="Bấm để phóng to sơ đồ">`
+      );
+    }
+
+    return html;
+  }
+
+  const lightbox = {
+    zoom: 1,
+    minZoom: 0.6,
+    maxZoom: 2.5,
+    step: 0.25,
+    baseWidth: 720
+  };
+
+  function applyLightboxZoom() {
+    const svg = $("#lightbox-stage .ai-svg");
+    if (svg) {
+      const targetW = Math.round(lightbox.baseWidth * lightbox.zoom);
+      svg.style.width = `${targetW}px`;
+      svg.style.maxWidth = "none";
+    }
+    const pct = Math.round(lightbox.zoom * 100);
+    $("#lightbox-zoom-reset").textContent = `${pct}%`;
+    $("#lightbox-zoom-out").disabled = lightbox.zoom <= lightbox.minZoom + 0.001;
+    $("#lightbox-zoom-in").disabled = lightbox.zoom >= lightbox.maxZoom - 0.001;
+  }
+
+  function openDiagramLightbox(diagramId) {
+    const dialog = $("#diagram-lightbox");
+    const entry = window.AI_DIAGRAMS?.[diagramId];
+    if (!dialog || !entry) return;
+
+    $("#lightbox-title").textContent = entry.title || "Sơ đồ minh họa CT190";
+    $("#lightbox-caption").textContent = entry.caption || "";
+
+    const stage = $("#lightbox-stage");
+    stage.innerHTML = uniquifySvgIds(entry.svg || "");
+
+    const svg = stage.querySelector(".ai-svg");
+    let vbW = 720;
+    if (svg) {
+      const vb = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && Number.isFinite(vb[2]) && vb[2] > 0) {
+        vbW = vb[2];
+      }
+    }
+    const maxViewportW = Math.max(300, Math.min(920, window.innerWidth - 96));
+    lightbox.baseWidth = Math.min(maxViewportW, Math.max(520, Math.round(vbW * 1.12)));
+    lightbox.zoom = 1;
+    applyLightboxZoom();
+
+    if (!dialog.open) dialog.showModal();
+    $("#lightbox-viewport").scrollTo({ top: 0, left: 0 });
+  }
+
+  // ==================== RESPONSIVE DATA TABLES ====================
+  function renderResponsiveTableHTML(tableData, captionId, { fullHeight = false, formatMath = true } = {}) {
     if (!tableData || !Array.isArray(tableData.headers) || !Array.isArray(tableData.rows)) {
       return "";
     }
@@ -97,9 +448,53 @@
     const labelVars = headers
       .map((h, i) => `--label-${i + 1}:${JSON.stringify(String(h))}`)
       .join(";");
+    const fmt = formatMath ? formatMathHTML : escapeHTML;
 
     return `
-      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="${escapeHTML(captionId)}">
+      <div class="table-wrapper ${fullHeight ? "table-wrapper--full" : ""}" tabindex="0" role="region" aria-labelledby="${escapeHTML(captionId)}">
+        <table class="data-table" style="${escapeHTML(labelVars)}">
+          <caption id="${escapeHTML(captionId)}">${formatMathHTML(caption)}</caption>
+          <thead>
+            <tr>
+              ${headers.map((h) => `<th scope="col">${escapeHTML(h)}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((row) => `
+              <tr>
+                ${row.map((cell, idx) => idx === 0
+                  ? `<th scope="row">${fmt(cell)}</th>`
+                  : `<td>${fmt(cell)}</td>`
+                ).join("")}
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function algoGroupBadgeClass(groupName) {
+    const norm = normalizeVN(groupName);
+    if (norm.includes("heuristic")) return "tag-mastered";
+    if (norm.includes("cuc bo")) return "tag-warn";
+    if (norm.includes("doi khang")) return "tag-purple";
+    return "tag-primary";
+  }
+
+  function renderAlgoTableHTML(tableData, captionId) {
+    if (!tableData || !Array.isArray(tableData.headers) || !Array.isArray(tableData.rows)) {
+      return `<p class="muted-text">Chưa có dữ liệu bảng so sánh giải thuật.</p>`;
+    }
+    const headers = tableData.headers;
+    const rows = tableData.rows;
+    const caption = tableData.caption || "Bảng tổng hợp so sánh các giải thuật tìm kiếm CT190";
+    const labelVars = headers
+      .map((h, i) => `--label-${i + 1}:${JSON.stringify(String(h))}`)
+      .join(";");
+
+    return `
+      <div class="table-wrapper table-wrapper--full" tabindex="0" role="region" aria-labelledby="${escapeHTML(captionId)}">
         <table class="data-table" style="${escapeHTML(labelVars)}">
           <caption id="${escapeHTML(captionId)}">${escapeHTML(caption)}</caption>
           <thead>
@@ -110,10 +505,18 @@
           <tbody>
             ${rows.map((row) => `
               <tr>
-                ${row.map((cell, idx) => idx === 0
-                  ? `<th scope="row">${escapeHTML(cell)}</th>`
-                  : `<td>${escapeHTML(cell)}</td>`
-                ).join("")}
+                ${row.map((cell, idx) => {
+                  if (idx === 0) {
+                    return `<th scope="row"><span class="tag ${algoGroupBadgeClass(cell)}">${escapeHTML(cell)}</span></th>`;
+                  }
+                  if (idx === 1) {
+                    return `<td class="algo-name-cell">${escapeHTML(cell)}</td>`;
+                  }
+                  if (idx === 2) {
+                    return `<td class="algo-formula-cell">${formatMathHTML(cell)}</td>`;
+                  }
+                  return `<td>${formatMathHTML(cell)}</td>`;
+                }).join("")}
               </tr>
             `).join("")}
           </tbody>
@@ -245,7 +648,7 @@
       title: `Flashcard ${QA.length} thẻ | CT190 AI · UniTU`
     },
     lookup: {
-      heading: "Tra Cứu · Bảng Giải Thuật & Kho Bài Giải Mẫu",
+      heading: "Tra cứu · Bài giải mẫu & Bảng giải thuật CT190",
       title: "Tra cứu & Bài mẫu | CT190 AI · UniTU"
     }
   };
@@ -311,7 +714,11 @@
 
   function updateHeaderProgress() {
     const s = computeProgressStats();
-    $("#header-progress-text").textContent = `${s.totalMastered}/${s.totalAll} thuộc`;
+    $("#header-progress-text").textContent = `${s.totalMastered}/${s.totalAll}`;
+    const label = `${s.totalMastered} trên ${s.totalAll} câu đã thuộc`;
+    const pill = $("#header-readiness");
+    pill.setAttribute("title", label);
+    pill.setAttribute("aria-label", label);
   }
 
   function syncStaticCounts() {
@@ -324,6 +731,8 @@
     $("#dash-qa-total").textContent = String(QA.length);
     $("#dash-mcq-progress").max = Math.max(1, MCQ.length);
     $("#dash-qa-progress").max = Math.max(1, QA.length);
+
+    $("#lookup-tab-examples-count").textContent = String(WORKED_EXAMPLES.length);
 
     const practiceAllOpt = $('#practice-scope option[value="all"]');
     if (practiceAllOpt) practiceAllOpt.textContent = `Tất cả ${MCQ.length} câu trắc nghiệm`;
@@ -422,6 +831,60 @@
     autoTimer: null
   };
 
+  function setupPracticeOptionsPopover() {
+    const btn = $("#practice-opts-btn");
+    const pop = $("#practice-opts-popover");
+    if (!btn || !pop) return;
+
+    const hasNativePopover = "popover" in HTMLElement.prototype;
+    if (hasNativePopover) {
+      // Position cleanly next to trigger in browsers with Popover API but without CSS Anchor Positioning
+      const supportsAnchorArea = typeof CSS !== "undefined" && CSS.supports?.("position-area: block-end");
+      if (!supportsAnchorArea) {
+        pop.addEventListener("toggle", (e) => {
+          if (e.newState !== "open") return;
+          const rect = btn.getBoundingClientRect();
+          const popRect = pop.getBoundingClientRect();
+          const popW = popRect.width || 250;
+          const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.right - popW));
+          const top = Math.min(window.innerHeight - (popRect.height || 160) - 12, rect.bottom + 6);
+          pop.style.position = "fixed";
+          pop.style.margin = "0";
+          pop.style.inset = `${Math.max(12, top)}px auto auto ${left}px`;
+        });
+      }
+      return;
+    }
+
+    // Progressive enhancement fallback for browsers without native Popover API
+    pop.classList.add("is-fallback-popover");
+    pop.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    const closeFallback = () => {
+      pop.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+    };
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = pop.hidden;
+      pop.hidden = !willOpen;
+      btn.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) closeFallback();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !pop.hidden) {
+        closeFallback();
+        btn.focus();
+      }
+    });
+  }
+
+  function isShortOptionGrid(options) {
+    return Array.isArray(options) && options.length >= 2 && options.every((opt) => String(opt).length <= 48);
+  }
+
   function filterMcqByScope(scope) {
     if (scope === "all") return MCQ.slice();
     if (scope === "unmastered") return MCQ.filter((q) => !state.mcq[q.id]?.mastered);
@@ -474,7 +937,7 @@
     $("#pq-position").textContent = `${practice.index + 1} / ${practice.items.length}`;
     $("#pq-mastery-badge").hidden = !rec.mastered;
 
-    const diagramHTML = renderDiagramHTML(q.diagram);
+    const diagramHTML = renderDiagramHTML(q.diagram, { clickableStage: true });
     $("#pq-diagram-badge").hidden = !diagramHTML;
     const pqDiagramEl = $("#pq-diagram");
     if (diagramHTML) {
@@ -498,9 +961,11 @@
     starBtn.innerHTML = `<span class="star-glyph" aria-hidden="true">${rec.starred ? "★" : "☆"}</span><span>${rec.starred ? "Đã gắn sao" : "Gắn sao"}</span>`;
 
     $("#pq-master-toggle-btn").textContent = rec.mastered ? "Bỏ đánh dấu thuộc" : "Đánh dấu đã thuộc";
-    $("#pq-text").textContent = q.q;
+    $("#pq-text").innerHTML = formatMathHTML(q.q);
 
     const optContainer = $("#pq-options");
+    optContainer.classList.toggle("is-grid-2", isShortOptionGrid(q.options));
+
     const answered = item.chosenOrigIdx !== null || item.revealed;
     optContainer.innerHTML = item.optOrder.map((origIdx, displayIdx) => {
       const letter = LETTERS[displayIdx] || String(displayIdx + 1);
@@ -520,7 +985,7 @@
       return `
         <button type="button" class="${cls}" data-orig-idx="${origIdx}" ${answered ? "disabled" : ""}>
           <span class="option-letter">${letter}</span>
-          <span>${escapeHTML(q.options[origIdx])}</span>
+          <span class="option-label-text">${formatMathHTML(q.options[origIdx])}</span>
           <span class="option-state-icon">${icon}</span>
         </button>
       `;
@@ -529,19 +994,20 @@
     const fb = $("#pq-feedback");
     if (answered) {
       const correctLetter = LETTERS[item.optOrder.indexOf(q.answer)] || "";
+      const correctOptHTML = formatMathHTML(q.options[q.answer]);
       fb.hidden = false;
       if (item.chosenOrigIdx === q.answer) {
         fb.className = "feedback-box is-ok";
         $("#pq-feedback-title").textContent = "✓ Chính xác!";
-        $("#pq-feedback-detail").textContent = `Đáp án đúng là ${correctLetter}. ${q.options[q.answer]}`;
+        $("#pq-feedback-detail").innerHTML = `Đáp án đúng là <strong>${escapeHTML(correctLetter)}.</strong> ${correctOptHTML}`;
       } else if (item.chosenOrigIdx !== null) {
         fb.className = "feedback-box is-err";
         $("#pq-feedback-title").textContent = "✗ Chưa đúng — đã lưu vào mục Câu hay sai để ôn lại";
-        $("#pq-feedback-detail").textContent = `Đáp án đúng là ${correctLetter}. ${q.options[q.answer]}`;
+        $("#pq-feedback-detail").innerHTML = `Đáp án đúng là <strong>${escapeHTML(correctLetter)}.</strong> ${correctOptHTML}`;
       } else {
         fb.className = "feedback-box is-ok";
         $("#pq-feedback-title").textContent = "Đáp án đúng:";
-        $("#pq-feedback-detail").textContent = `${correctLetter}. ${q.options[q.answer]}`;
+        $("#pq-feedback-detail").innerHTML = `<strong>${escapeHTML(correctLetter)}.</strong> ${correctOptHTML}`;
       }
     } else {
       fb.hidden = true;
@@ -550,7 +1016,7 @@
     const noteEl = $("#pq-note");
     if (q.note && answered) {
       noteEl.hidden = false;
-      noteEl.textContent = q.note;
+      noteEl.innerHTML = formatMathHTML(q.note);
     } else {
       noteEl.hidden = true;
     }
@@ -744,10 +1210,10 @@
     flagBtn.setAttribute("aria-pressed", String(item.flagged));
     flagBtn.innerHTML = `<span aria-hidden="true">⚑</span><span>${item.flagged ? "Đã gắn cờ" : "Xem lại sau"}</span>`;
 
-    $("#eq-text").textContent = q.q;
+    $("#eq-text").innerHTML = formatMathHTML(q.q);
 
     const eqDiagramEl = $("#eq-diagram");
-    const diagramHTML = renderDiagramHTML(q.diagram);
+    const diagramHTML = renderDiagramHTML(q.diagram, { clickableStage: true });
     if (diagramHTML) {
       eqDiagramEl.innerHTML = diagramHTML;
       eqDiagramEl.hidden = false;
@@ -756,13 +1222,15 @@
       eqDiagramEl.hidden = true;
     }
 
-    $("#eq-options").innerHTML = item.optOrder.map((origIdx, dispIdx) => {
+    const eqOptionsEl = $("#eq-options");
+    eqOptionsEl.classList.toggle("is-grid-2", isShortOptionGrid(q.options));
+    eqOptionsEl.innerHTML = item.optOrder.map((origIdx, dispIdx) => {
       const selected = item.chosenOrigIdx === origIdx;
       const letter = LETTERS[dispIdx] || String(dispIdx + 1);
       return `
         <button type="button" role="radio" aria-checked="${selected}" class="option-btn ${selected ? "is-selected" : ""}" data-exam-opt="${origIdx}">
           <span class="option-letter">${letter}</span>
-          <span>${escapeHTML(q.options[origIdx])}</span>
+          <span class="option-label-text">${formatMathHTML(q.options[origIdx])}</span>
           <span class="option-state-icon">${selected ? "●" : ""}</span>
         </button>
       `;
@@ -880,7 +1348,7 @@
           <div class="breakdown-row">
             <div><strong>${escapeHTML(chShort)}</strong>${chTitle ? `: ${escapeHTML(chTitle)}` : ""}</div>
             <progress value="${stat.correct}" max="${stat.total}" aria-label="Kết quả ${escapeHTML(chShort)}"></progress>
-            <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div class="breakdown-stat-group">
               <span class="tag ${pct >= 80 ? "tag-mastered" : pct >= 50 ? "tag-warn" : "tag-err"}">${stat.correct}/${stat.total} (${pct}%)</span>
               ${stat.correct < stat.total ? `<button type="button" class="btn btn-secondary btn-sm" data-launch-mcq="ch:${cid}">Ôn chương này</button>` : ""}
             </div>
@@ -913,7 +1381,7 @@
     listEl.innerHTML = filtered.map((it) => {
       const isRight = it.chosenOrigIdx === it.q.answer;
       const chosenText = it.chosenOrigIdx !== null ? it.q.options[it.chosenOrigIdx] : "(Bỏ trống)";
-      const diagHTML = renderDiagramHTML(it.q.diagram);
+      const diagHTML = renderDiagramHTML(it.q.diagram, { clickableStage: true });
       return `
         <article class="review-item ${isRight ? "is-right" : "is-wrong"}">
           <div class="quiz-tags">
@@ -923,11 +1391,11 @@
             ${diagHTML ? `<span class="tag tag-diagram">◇ Có hình</span>` : ""}
             ${it.flagged ? `<span class="tag tag-warn">⚑ Gắn cờ</span>` : ""}
           </div>
-          <p class="review-q">${escapeHTML(it.q.q)}</p>
+          <p class="review-q">${formatMathHTML(it.q.q)}</p>
           ${diagHTML ? `<div class="review-diagram">${diagHTML}</div>` : ""}
-          <p class="review-ans">Bạn chọn: <strong>${escapeHTML(chosenText)}</strong></p>
-          ${!isRight ? `<p class="review-ans" style="color:var(--ok);">Đáp án đúng: <strong>${escapeHTML(it.q.options[it.q.answer])}</strong></p>` : ""}
-          ${it.q.note ? `<div class="note-callout">${escapeHTML(it.q.note)}</div>` : ""}
+          <p class="review-ans">Bạn chọn: <strong>${formatMathHTML(chosenText)}</strong></p>
+          ${!isRight ? `<p class="review-ans review-ans-correct">Đáp án đúng: <strong>${formatMathHTML(it.q.options[it.q.answer])}</strong></p>` : ""}
+          ${it.q.note ? `<div class="note-callout">${formatMathHTML(it.q.note)}</div>` : ""}
         </article>
       `;
     }).join("");
@@ -1036,11 +1504,12 @@
     stTag.textContent = st.text;
     stTag.className = `tag ${st.cls}`;
 
-    $("#fc-front-text").textContent = item.q;
-    $("#fc-back-text").textContent = item.a;
+    $("#fc-front-text").innerHTML = formatMathHTML(item.q);
+    $("#fc-back-text").innerHTML = formatMathHTML(item.a);
 
     const frontDiagramEl = $("#fc-front-diagram");
-    const diagramHTML = renderDiagramHTML(item.diagram);
+    // Only zoom button opens lightbox inside 3D card so tapping the card body still flips smoothly
+    const diagramHTML = renderDiagramHTML(item.diagram, { clickableStage: false });
     if (diagramHTML) {
       frontDiagramEl.innerHTML = diagramHTML;
       frontDiagramEl.hidden = false;
@@ -1052,7 +1521,7 @@
     const fullEl = $("#fc-back-full");
     if (item.full) {
       fullEl.hidden = false;
-      fullEl.textContent = `Câu đầy đủ: ${item.full}`;
+      fullEl.innerHTML = `<strong>Câu đầy đủ:</strong> ${formatMathHTML(item.full)}`;
     } else {
       fullEl.hidden = true;
     }
@@ -1060,7 +1529,7 @@
     const noteEl = $("#fc-back-note");
     if (item.note) {
       noteEl.hidden = false;
-      noteEl.textContent = item.note;
+      noteEl.innerHTML = formatMathHTML(item.note);
     } else {
       noteEl.hidden = true;
     }
@@ -1110,19 +1579,21 @@
     container.innerHTML = unique.map((item) => {
       const st = statusLabelVN(state.qa[item.id]);
       const isMastered = state.qa[item.id] === "mastered";
-      const diagHTML = renderDiagramHTML(item.diagram);
+      const diagHTML = renderDiagramHTML(item.diagram, { clickableStage: true });
       return `
         <details>
           <summary>
-            <span class="tag tag-primary">Thẻ ${escapeHTML(item.id)}</span>
-            ${diagHTML ? `<span class="tag tag-diagram">◇ Hình</span>` : ""}
-            <span>${escapeHTML(item.q)}</span>
+            <span class="summary-tags">
+              <span class="tag tag-primary">Thẻ ${escapeHTML(item.id)}</span>
+              ${diagHTML ? `<span class="tag tag-diagram">◇ Hình</span>` : ""}
+            </span>
+            <span class="summary-text">${formatMathHTML(item.q)}</span>
           </summary>
           <div class="details-body">
             ${diagHTML ? `<div class="fc-list-diagram">${diagHTML}</div>` : ""}
-            <p class="details-answer">⇒ ${escapeHTML(item.a)}</p>
-            ${item.full ? `<p class="muted-text" style="margin-top:0.4rem;">Nguyên văn: ${escapeHTML(item.full)}</p>` : ""}
-            ${item.note ? `<div class="note-callout">${escapeHTML(item.note)}</div>` : ""}
+            <p class="details-answer">⇒ ${formatMathHTML(item.a)}</p>
+            ${item.full ? `<p class="muted-text details-orig-text">Nguyên văn: ${formatMathHTML(item.full)}</p>` : ""}
+            ${item.note ? `<div class="note-callout">${formatMathHTML(item.note)}</div>` : ""}
             <div class="details-meta-row">
               <span class="tag ${st.cls}">${st.text} · ${escapeHTML(getChapterShort(item.chapter))}</span>
               <button type="button" class="btn btn-secondary btn-sm" data-qa-toggle="${escapeHTML(item.id)}">
@@ -1138,25 +1609,110 @@
     if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "false");
   }
 
-  // ==================== VIEW 5: LOOKUP, ALGO TABLE, WORKED EXAMPLES & CHEAT SHEET ====================
+  // ==================== VIEW 5: LOOKUP (4 SUB-TABS + PAGINATION) ====================
+  const lookupState = {
+    tab: "search",
+    shown: LOOKUP_PAGE_SIZE,
+    exampleChapter: "all",
+    combined: []
+  };
+
+  const LOOKUP_TABS = ["search", "examples", "algo", "cheatsheet"];
+
+  function switchLookupTab(tabName, { focusTab = false } = {}) {
+    if (!LOOKUP_TABS.includes(tabName)) return;
+    lookupState.tab = tabName;
+
+    LOOKUP_TABS.forEach((name) => {
+      const tabBtn = $(`#lookup-tab-${name}`);
+      const panel = $(`#lookup-panel-${name}`);
+      const isActive = name === tabName;
+      if (tabBtn) {
+        tabBtn.setAttribute("aria-selected", String(isActive));
+        tabBtn.tabIndex = isActive ? 0 : -1;
+        if (isActive) {
+          tabBtn.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+          if (focusTab) tabBtn.focus({ preventScroll: true });
+        }
+      }
+      if (panel) {
+        panel.hidden = !isActive;
+      }
+    });
+  }
+
   function renderWorkedExampleBody(ex, tableIdPrefix) {
-    const diagHTML = renderDiagramHTML(ex.diagram);
+    const diagHTML = renderDiagramHTML(ex.diagram, { clickableStage: true });
     const steps = Array.isArray(ex.steps) ? ex.steps : [];
-    const tableHTML = ex.table ? renderResponsiveTableHTML(ex.table, `${tableIdPrefix}-cap`) : "";
+    const tableHTML = ex.table ? renderResponsiveTableHTML(ex.table, `${tableIdPrefix}-cap`, { fullHeight: true, formatMath: true }) : "";
     return `
       <div class="details-body worked-example-body">
-        ${ex.summary ? `<p class="worked-summary">${escapeHTML(ex.summary)}</p>` : ""}
+        ${ex.summary ? `<p class="worked-summary">${formatMathHTML(ex.summary)}</p>` : ""}
         ${diagHTML ? `<div class="worked-diagram">${diagHTML}</div>` : ""}
         ${steps.length ? `
           <ol class="worked-steps">
-            ${steps.map((s) => `<li>${escapeHTML(formatStepText(s))}</li>`).join("")}
+            ${steps.map((s) => `<li>${formatMathHTML(formatStepText(s))}</li>`).join("")}
           </ol>
         ` : ""}
         ${tableHTML}
-        ${ex.answer ? `<div class="worked-answer"><strong>Kết quả / Kết luận:</strong> ${escapeHTML(ex.answer)}</div>` : ""}
-        ${ex.tip ? `<div class="note-callout"><strong>Mẹo đi thi:</strong> ${escapeHTML(ex.tip)}</div>` : ""}
+        ${ex.answer ? `<div class="worked-answer"><strong>Kết quả / Kết luận:</strong> ${formatMathHTML(ex.answer)}</div>` : ""}
+        ${ex.tip ? `<div class="note-callout"><strong>Mẹo đi thi:</strong> ${formatMathHTML(ex.tip)}</div>` : ""}
       </div>
     `;
+  }
+
+  function renderWorkedExamplesSection() {
+    const filterBar = $("#examples-chapter-filters");
+    const weContainer = $("#worked-examples-items");
+
+    const chapterCounts = new Map();
+    WORKED_EXAMPLES.forEach((ex) => {
+      chapterCounts.set(ex.chapter, (chapterCounts.get(ex.chapter) || 0) + 1);
+    });
+    const sortedChapters = Array.from(chapterCounts.keys()).sort((a, b) => a - b);
+
+    const chips = [
+      { value: "all", label: `Tất cả (${WORKED_EXAMPLES.length})` },
+      ...sortedChapters.map((cid) => ({
+        value: String(cid),
+        label: `${getChapterShort(cid)} (${chapterCounts.get(cid)})`
+      }))
+    ];
+
+    filterBar.innerHTML = chips.map((chip) => `
+      <button
+        type="button"
+        class="filter-chip"
+        data-ex-chapter="${escapeHTML(chip.value)}"
+        aria-pressed="${String(lookupState.exampleChapter === chip.value)}"
+      >${escapeHTML(chip.label)}</button>
+    `).join("");
+
+    const filtered = WORKED_EXAMPLES
+      .map((ex, origIdx) => ({ ex, origIdx }))
+      .filter(({ ex }) => lookupState.exampleChapter === "all" || String(ex.chapter) === lookupState.exampleChapter);
+
+    if (!filtered.length) {
+      weContainer.innerHTML = `<p class="muted-text">Chưa có bài tập giải mẫu trong chương này.</p>`;
+      return;
+    }
+
+    weContainer.innerHTML = filtered.map(({ ex, origIdx }, visibleIdx) => `
+      <details ${visibleIdx === 0 ? "open" : ""}>
+        <summary>
+          <span class="summary-tags">
+            <span class="tag tag-primary">Bài mẫu #${origIdx + 1}</span>
+            <span class="tag tag-subtle">${escapeHTML(getChapterShort(ex.chapter))}</span>
+            ${ex.diagram ? `<span class="tag tag-diagram">◇ Sơ đồ</span>` : ""}
+          </span>
+          <span class="summary-text">${formatMathHTML(ex.title)}</span>
+        </summary>
+        ${renderWorkedExampleBody(ex, `we-tbl-${origIdx}`)}
+      </details>
+    `).join("");
+
+    const weToggleBtn = document.querySelector('[commandfor="worked-examples-items"]');
+    if (weToggleBtn) weToggleBtn.setAttribute("aria-expanded", String(filtered.length === 1));
   }
 
   function formatSourceEntry(src, fallbackTitle, fallbackDesc) {
@@ -1169,53 +1725,32 @@
   }
 
   function renderStaticLookupSections() {
-    // 1. Algorithm comparison table
-    const algoContainer = $("#algo-table-container");
-    if (META.algoTable && Array.isArray(META.algoTable.headers) && Array.isArray(META.algoTable.rows)) {
-      algoContainer.innerHTML = renderResponsiveTableHTML(META.algoTable, "algo-table-caption");
-    } else {
-      algoContainer.innerHTML = `<p class="muted-text">Chưa có dữ liệu bảng so sánh giải thuật.</p>`;
-    }
+    // 1. Algorithm comparison table (no vertical inner scrollbar on desktop, color-coded groups)
+    $("#algo-table-container").innerHTML = renderAlgoTableHTML(META.algoTable, "algo-table-caption");
 
-    // 2. Worked examples accordion
-    const weContainer = $("#worked-examples-items");
-    if (WORKED_EXAMPLES.length) {
-      weContainer.innerHTML = WORKED_EXAMPLES.map((ex, idx) => `
-        <details ${idx === 0 ? "open" : ""}>
-          <summary>
-            <span class="tag tag-primary">Bài mẫu #${idx + 1}</span>
-            <span class="tag tag-subtle">${escapeHTML(getChapterShort(ex.chapter))}</span>
-            ${ex.diagram ? `<span class="tag tag-diagram">◇ Sơ đồ</span>` : ""}
-            <span>${escapeHTML(ex.title)}</span>
-          </summary>
-          ${renderWorkedExampleBody(ex, `we-tbl-${idx}`)}
-        </details>
-      `).join("");
-      const weToggleBtn = document.querySelector('[commandfor="worked-examples-items"]');
-      if (weToggleBtn) weToggleBtn.setAttribute("aria-expanded", String(WORKED_EXAMPLES.length === 1));
-    } else {
-      weContainer.innerHTML = `<p class="muted-text">Chưa có dữ liệu bài tập giải mẫu.</p>`;
-    }
+    // 2. Worked examples with chapter chips
+    renderWorkedExamplesSection();
 
-    // 3. Cheatsheet accordion
+    // 3. Cheatsheet 2-column open visual card grid
     const cheatGroups = Array.isArray(META.cheatsheet) ? META.cheatsheet : [];
-    $("#cheatsheet-items").innerHTML = cheatGroups.map((grp, idx) => `
-      <details ${idx === 0 ? "open" : ""}>
-        <summary>${escapeHTML(grp.group)} (${(grp.items || []).length} mục)</summary>
-        <div class="details-body">
-          <ul class="cheat-grid">
-            ${(grp.items || []).map((it) => `
-              <li>
-                <span class="cheat-key">${escapeHTML(it.key)}</span>
-                <span>${escapeHTML(it.desc)}</span>
-              </li>
-            `).join("")}
-          </ul>
+    $("#cheatsheet-grid").innerHTML = cheatGroups.map((grp) => `
+      <article class="cheat-group-card">
+        <div class="cheat-group-head">
+          <h3 class="cheat-group-title">${escapeHTML(grp.group)}</h3>
+          <span class="tag tag-subtle">${(grp.items || []).length} mục</span>
         </div>
-      </details>
+        <ul class="cheat-item-list">
+          ${(grp.items || []).map((it) => `
+            <li class="cheat-item-row">
+              <span class="cheat-key">${formatMathHTML(it.key)}</span>
+              <span class="cheat-desc">${formatMathHTML(it.desc)}</span>
+            </li>
+          `).join("")}
+        </ul>
+      </article>
     `).join("");
 
-    // 4. Sources summary card (replaces Azota links)
+    // 4. Sources summary card
     const srcMcq = formatSourceEntry(
       META.sources?.mcq,
       "Nguồn Trắc nghiệm & Đề thi thử gốc CT190",
@@ -1253,7 +1788,117 @@
     `;
   }
 
-  function renderLookupResults() {
+  function renderLookupSlice() {
+    const combined = lookupState.combined;
+    const qRaw = $("#lookup-query").value.trim();
+    const qNorm = normalizeVN(qRaw);
+    const total = combined.length;
+
+    $("#lookup-count").textContent = String(total);
+    $("#lookup-tab-search-count").textContent = String(total);
+
+    const container = $("#lookup-results");
+    const paginationEl = $("#lookup-pagination");
+    const showingTextEl = $("#lookup-showing-text");
+    const pageStatusEl = $("#lookup-page-status");
+    const loadMoreBtn = $("#lookup-load-more-btn");
+
+    if (!total) {
+      showingTextEl.textContent = "0 kết quả";
+      paginationEl.hidden = true;
+      container.innerHTML = `<p class="muted-text">Không tìm thấy nội dung nào khớp với "${escapeHTML(qRaw)}". Thử từ khóa ngắn hơn nhé.</p>`;
+      return;
+    }
+
+    const visibleCount = Math.min(lookupState.shown, total);
+    const slice = combined.slice(0, visibleCount);
+    const autoOpen = Boolean(qNorm) && total <= 12;
+
+    const statusLine = `Đang hiện ${visibleCount} / ${total} kết quả`;
+    showingTextEl.textContent = statusLine;
+    pageStatusEl.textContent = statusLine;
+
+    container.innerHTML = slice.map((entry, rIdx) => {
+      const { kind, item } = entry;
+      if (kind === "mcq") {
+        const diagHTML = renderDiagramHTML(item.diagram, { clickableStage: true });
+        return `
+          <details ${autoOpen ? "open" : ""}>
+            <summary>
+              <span class="summary-tags">
+                <span class="tag tag-primary">TN #${escapeHTML(item.id)}</span>
+                ${diagHTML ? `<span class="tag tag-diagram">◇ Hình</span>` : ""}
+              </span>
+              <span class="summary-text">${formatMathHTML(item.q)}</span>
+            </summary>
+            <div class="details-body">
+              ${diagHTML ? `<div class="lookup-diagram">${diagHTML}</div>` : ""}
+              <p class="details-answer">✓ Đáp án: ${LETTERS[item.answer] || ""}. ${formatMathHTML(item.options[item.answer])}</p>
+              <ol class="details-options" type="A">
+                ${item.options.map((opt, idx) => `<li class="${idx === item.answer ? "is-right-opt" : ""}">${formatMathHTML(opt)}</li>`).join("")}
+              </ol>
+              ${item.note ? `<div class="note-callout">${formatMathHTML(item.note)}</div>` : ""}
+              <div class="details-meta-row">
+                <span class="tag tag-subtle">${escapeHTML(getChapterShort(item.chapter))} · ${escapeHTML(SET_MAP[item.set]?.label || `Bộ ${item.set}`)}</span>
+              </div>
+            </div>
+          </details>
+        `;
+      }
+
+      if (kind === "qa") {
+        const diagHTML = renderDiagramHTML(item.diagram, { clickableStage: true });
+        return `
+          <details ${autoOpen ? "open" : ""}>
+            <summary>
+              <span class="summary-tags">
+                <span class="tag tag-mastered">HĐ #${escapeHTML(item.id)}</span>
+                ${diagHTML ? `<span class="tag tag-diagram">◇ Hình</span>` : ""}
+              </span>
+              <span class="summary-text">${formatMathHTML(item.q)}</span>
+            </summary>
+            <div class="details-body">
+              ${diagHTML ? `<div class="lookup-diagram">${diagHTML}</div>` : ""}
+              <p class="details-answer">⇒ ${formatMathHTML(item.a)}</p>
+              ${item.full ? `<p class="muted-text details-orig-text">Nguyên văn: ${formatMathHTML(item.full)}</p>` : ""}
+              ${item.note ? `<div class="note-callout">${formatMathHTML(item.note)}</div>` : ""}
+              <div class="details-meta-row">
+                <span class="tag tag-subtle">${escapeHTML(getChapterShort(item.chapter))} · Flashcard CT190</span>
+              </div>
+            </div>
+          </details>
+        `;
+      }
+
+      return `
+        <details ${autoOpen ? "open" : ""}>
+          <summary>
+            <span class="summary-tags">
+              <span class="tag tag-warn">Bài mẫu #${entry.idx + 1}</span>
+              <span class="tag tag-subtle">${escapeHTML(getChapterShort(item.chapter))}</span>
+              ${item.diagram ? `<span class="tag tag-diagram">◇ Sơ đồ</span>` : ""}
+            </span>
+            <span class="summary-text">${formatMathHTML(item.title)}</span>
+          </summary>
+          ${renderWorkedExampleBody(item, `lkp-we-${rIdx}`)}
+        </details>
+      `;
+    }).join("");
+
+    const remaining = total - visibleCount;
+    if (remaining > 0) {
+      paginationEl.hidden = false;
+      const nextChunk = Math.min(LOOKUP_PAGE_SIZE, remaining);
+      loadMoreBtn.textContent = `Xem thêm (+${nextChunk})`;
+    } else {
+      paginationEl.hidden = true;
+    }
+
+    const toggleBtn = document.querySelector('[commandfor="lookup-results"]');
+    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(autoOpen));
+  }
+
+  function renderLookupResults({ resetPage = false } = {}) {
     const qRaw = $("#lookup-query").value.trim();
     const qNorm = normalizeVN(qRaw);
     const source = $("#lookup-source").value;
@@ -1293,79 +1938,9 @@
       });
     }
 
-    $("#lookup-count").textContent = String(combined.length);
-    $("#lookup-jump-count").textContent = String(combined.length);
-
-    const container = $("#lookup-results");
-    if (!combined.length) {
-      container.innerHTML = `<p class="muted-text">Không tìm thấy nội dung nào khớp với "${escapeHTML(qRaw)}". Thử từ khóa ngắn hơn nhé.</p>`;
-      return;
-    }
-
-    const autoOpen = Boolean(qNorm) && combined.length <= 15;
-    container.innerHTML = combined.map((entry, rIdx) => {
-      const { kind, item } = entry;
-      if (kind === "mcq") {
-        const diagHTML = renderDiagramHTML(item.diagram);
-        return `
-          <details ${autoOpen ? "open" : ""}>
-            <summary>
-              <span class="tag tag-primary">TN #${escapeHTML(item.id)}</span>
-              ${diagHTML ? `<span class="tag tag-diagram">◇ Hình</span>` : ""}
-              <span>${escapeHTML(item.q)}</span>
-            </summary>
-            <div class="details-body">
-              ${diagHTML ? `<div class="lookup-diagram">${diagHTML}</div>` : ""}
-              <p class="details-answer">✓ Đáp án: ${LETTERS[item.answer] || ""}. ${escapeHTML(item.options[item.answer])}</p>
-              <ol class="details-options" type="A">
-                ${item.options.map((opt, idx) => `<li class="${idx === item.answer ? "is-right-opt" : ""}">${escapeHTML(opt)}</li>`).join("")}
-              </ol>
-              ${item.note ? `<div class="note-callout">${escapeHTML(item.note)}</div>` : ""}
-              <div class="details-meta-row">
-                <span class="tag tag-subtle">${escapeHTML(getChapterShort(item.chapter))} · ${escapeHTML(SET_MAP[item.set]?.label || `Bộ ${item.set}`)}</span>
-              </div>
-            </div>
-          </details>
-        `;
-      }
-
-      if (kind === "qa") {
-        const diagHTML = renderDiagramHTML(item.diagram);
-        return `
-          <details ${autoOpen ? "open" : ""}>
-            <summary>
-              <span class="tag tag-mastered">HĐ #${escapeHTML(item.id)}</span>
-              ${diagHTML ? `<span class="tag tag-diagram">◇ Hình</span>` : ""}
-              <span>${escapeHTML(item.q)}</span>
-            </summary>
-            <div class="details-body">
-              ${diagHTML ? `<div class="lookup-diagram">${diagHTML}</div>` : ""}
-              <p class="details-answer">⇒ ${escapeHTML(item.a)}</p>
-              ${item.full ? `<p class="muted-text" style="margin-top:0.4rem;">Nguyên văn: ${escapeHTML(item.full)}</p>` : ""}
-              ${item.note ? `<div class="note-callout">${escapeHTML(item.note)}</div>` : ""}
-              <div class="details-meta-row">
-                <span class="tag tag-subtle">${escapeHTML(getChapterShort(item.chapter))} · Flashcard CT190</span>
-              </div>
-            </div>
-          </details>
-        `;
-      }
-
-      return `
-        <details ${autoOpen ? "open" : ""}>
-          <summary>
-            <span class="tag tag-warn">Bài mẫu #${entry.idx + 1}</span>
-            <span class="tag tag-subtle">${escapeHTML(getChapterShort(item.chapter))}</span>
-            ${item.diagram ? `<span class="tag tag-diagram">◇ Sơ đồ</span>` : ""}
-            <span>${escapeHTML(item.title)}</span>
-          </summary>
-          ${renderWorkedExampleBody(item, `lkp-we-${rIdx}`)}
-        </details>
-      `;
-    }).join("");
-
-    const toggleBtn = document.querySelector('[commandfor="lookup-results"]');
-    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(autoOpen));
+    lookupState.combined = combined;
+    if (resetPage) lookupState.shown = LOOKUP_PAGE_SIZE;
+    renderLookupSlice();
   }
 
   function populateSelectOptions() {
@@ -1384,7 +1959,6 @@
     $("#exam-scope-chapters").innerHTML = chOpts;
     $("#exam-scope-sets").innerHTML = setOpts;
 
-    // Default exam scope matches the default 52-question preset (Set 1: Đề thi thử gốc 2023-2024)
     if (SET_MAP[1]) {
       $("#exam-scope").value = "set:1";
     }
@@ -1426,10 +2000,18 @@
     });
     $("#qa-btn-examples").addEventListener("click", () => {
       switchView("lookup", { focusHeading: true });
-      $("#algo-table-section").scrollIntoView({ behavior: reducedMotionMql.matches ? "auto" : "smooth", block: "start" });
+      switchLookupTab("examples");
     });
 
+    // Global delegated launchers & diagram zoom triggers
     document.addEventListener("click", (e) => {
+      const zoomTrigger = e.target.closest("[data-zoom-diagram]");
+      if (zoomTrigger) {
+        e.stopPropagation();
+        openDiagramLightbox(zoomTrigger.dataset.zoomDiagram);
+        return;
+      }
+
       const mcqLauncher = e.target.closest("[data-launch-mcq]");
       if (mcqLauncher) {
         practice.scope = mcqLauncher.dataset.launchMcq;
@@ -1455,6 +2037,20 @@
         switchView("exam");
         startMockExam(setCount, `set:${sid}`, true, true);
       }
+    });
+
+    // Lightbox zoom controls
+    $("#lightbox-zoom-out").addEventListener("click", () => {
+      lightbox.zoom = Math.max(lightbox.minZoom, Number((lightbox.zoom - lightbox.step).toFixed(2)));
+      applyLightboxZoom();
+    });
+    $("#lightbox-zoom-reset").addEventListener("click", () => {
+      lightbox.zoom = 1;
+      applyLightboxZoom();
+    });
+    $("#lightbox-zoom-in").addEventListener("click", () => {
+      lightbox.zoom = Math.min(lightbox.maxZoom, Number((lightbox.zoom + lightbox.step).toFixed(2)));
+      applyLightboxZoom();
     });
 
     // Practice
@@ -1656,9 +2252,19 @@
       buildFlashcardQueue();
     });
 
-    $("#fc-card-btn").addEventListener("click", () => {
+    const fcCardBtn = $("#fc-card-btn");
+    fcCardBtn.addEventListener("click", (e) => {
+      if (e.target.closest(".diagram-zoom-btn")) return;
       fc.flipped = !fc.flipped;
       renderSingleFlashcard();
+    });
+    fcCardBtn.addEventListener("keydown", (e) => {
+      if (e.target.closest(".diagram-zoom-btn")) return;
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        fc.flipped = !fc.flipped;
+        renderSingleFlashcard();
+      }
     });
 
     $("#fc-prev-btn").addEventListener("click", () => {
@@ -1691,17 +2297,57 @@
       renderFlashcardAccordionList();
     });
 
-    // Lookup
+    // Lookup sub-tabs (click + full roving arrow-key navigation)
+    const tablist = $("#lookup-tablist");
+    tablist.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-lookup-tab]");
+      if (!tab) return;
+      switchLookupTab(tab.dataset.lookupTab);
+    });
+    tablist.addEventListener("keydown", (e) => {
+      const currentIdx = LOOKUP_TABS.indexOf(lookupState.tab);
+      let nextIdx = -1;
+      if (e.key === "ArrowRight") nextIdx = (currentIdx + 1) % LOOKUP_TABS.length;
+      else if (e.key === "ArrowLeft") nextIdx = (currentIdx - 1 + LOOKUP_TABS.length) % LOOKUP_TABS.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = LOOKUP_TABS.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        switchLookupTab(LOOKUP_TABS[nextIdx], { focusTab: true });
+      }
+    });
+
+    // Lookup search & filters (auto-switch to Search sub-tab + reset page to 20)
     let lookupTimer = null;
     $("#lookup-query").addEventListener("input", () => {
       clearTimeout(lookupTimer);
       lookupTimer = setTimeout(() => {
-        renderLookupResults();
+        switchLookupTab("search");
+        renderLookupResults({ resetPage: true });
         window.UniTU?.announce(`Tìm thấy ${$("#lookup-count").textContent} kết quả.`);
-      }, 150);
+      }, 140);
     });
-    $("#lookup-source").addEventListener("change", renderLookupResults);
-    $("#lookup-chapter").addEventListener("change", renderLookupResults);
+    $("#lookup-source").addEventListener("change", () => {
+      switchLookupTab("search");
+      renderLookupResults({ resetPage: true });
+    });
+    $("#lookup-chapter").addEventListener("change", () => {
+      switchLookupTab("search");
+      renderLookupResults({ resetPage: true });
+    });
+
+    $("#lookup-load-more-btn").addEventListener("click", () => {
+      lookupState.shown += LOOKUP_PAGE_SIZE;
+      renderLookupSlice();
+    });
+
+    // Worked Examples chapter filter chips
+    $("#examples-chapter-filters").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-ex-chapter]");
+      if (!chip) return;
+      lookupState.exampleChapter = chip.dataset.exChapter;
+      renderWorkedExamplesSection();
+    });
 
     // Export / Import / Reset progress
     $("#export-progress-btn").addEventListener("click", () => {
@@ -1754,6 +2400,23 @@
     // Global keyboard shortcuts
     document.addEventListener("keydown", (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      // Lightbox keyboard zoom controls
+      const lightboxDialog = $("#diagram-lightbox");
+      if (lightboxDialog?.open) {
+        if (e.key === "+" || e.key === "=") {
+          e.preventDefault();
+          $("#lightbox-zoom-in").click();
+        } else if (e.key === "-") {
+          e.preventDefault();
+          $("#lightbox-zoom-out").click();
+        } else if (e.key === "0") {
+          e.preventDefault();
+          $("#lightbox-zoom-reset").click();
+        }
+        return;
+      }
+
       if (document.querySelector("dialog[open]")) return;
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -1814,7 +2477,7 @@
           renderExamActive();
         }
       } else if (currentView === "flashcards" && fc.mode === "card" && fc.queue.length) {
-        if (e.key === " " && document.activeElement !== $("#fc-card-btn")) {
+        if (e.key === " " && document.activeElement !== $("#fc-card-btn") && !document.activeElement?.closest(".diagram-zoom-btn")) {
           e.preventDefault();
           fc.flipped = !fc.flipped;
           renderSingleFlashcard();
@@ -1845,6 +2508,7 @@
   function init() {
     syncStaticCounts();
     populateSelectOptions();
+    setupPracticeOptionsPopover();
     renderStaticLookupSections();
     bindEvents();
     buildPracticeSession();
@@ -1852,7 +2516,7 @@
     updateHeaderProgress();
     renderDashboard();
     renderExamHistory();
-    renderLookupResults();
+    renderLookupResults({ resetPage: true });
   }
 
   if (document.readyState === "loading") {

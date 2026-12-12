@@ -1,5 +1,11 @@
-# Raw local study source files (already extracted into cnxh-kh/data/)
+# Raw local study source files (already extracted into legacy/*/data/)
 *.pdf
 *.docx
 .DS_Store
 Thumbs.db
+
+# Dependencies & build output
+node_modules/
+dist/
+.vite/
+*.local

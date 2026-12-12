@@ -1,61 +1,125 @@
-# UniTU — Cổng Ôn Thi Đại Học
+# UniTU v2 — Nền tảng Học & Thực hành Đa Môn (ĐH Cần Thơ)
 
-Web tổng hợp ôn thi cuối kỳ các môn đại học (chạy tĩnh 100%, không cần backend/build, sẵn sàng deploy GitHub Pages hoặc mở offline).
+**UniTU v2** là phiên bản nâng cấp toàn diện từ cổng ôn thi tĩnh v1 sang kiến trúc SPA hiện đại (**Vite 8 + React 19 + TypeScript + Tailwind CSS v4**), chạy **100% client-side không cần backend**, deploy miễn phí trên **Cloudflare Pages** hoặc **GitHub Pages**, và giữ tương thích ngược 100% toàn bộ khóa `localStorage` của UniTU v1.
 
-## Cấu trúc dự án
+> **Lưu ý nhánh Git:** Bản tĩnh v1 nguyên vẹn (5 micro-site HTML/CSS/JS thuần) được lưu an toàn tại nhánh `main` (commit `92b5d67`).
+
+---
+
+## Điểm nổi bật của UniTU v2
+
+- **Biên dịch & Chạy code C thật ngay trên trình duyệt (C Playground + Auto-Grader):**
+  - Biên dịch C17 chuẩn bằng **`@yowasp/clang`** (LLVM/Clang 22 + LLD + `wasi-libc`) chạy trong Web Worker, lazy-load từ jsDelivr CDN (~23 MB nén, trình duyệt tự lưu cache sau lần đầu) để giữ gói deploy gọn nhẹ (`< 7 MiB` toàn bộ `dist/`, file lớn nhất `< 750 KiB`, không cần header `COOP/COEP`).
+  - Thực thi binary `wasm32-wasi` bằng **`@bjorn3/browser_wasi_shim`** với **Virtual File System (`PreopenDirectory`)**: hỗ trợ đầy đủ `stdin`/`stdout`/`stderr`, `fopen("dt1.txt", "r")`, `freopen("dt1.txt", "r", stdin)`, `fopen("out.txt", "w")`, xem trực tiếp file do C vừa ghi ra, tự ngắt vòng lặp vô hạn (`timeout 5s`), và **chấm test tự động PASS/FAIL** cho toàn bộ 21 bài thực hành CT175 (66 test cases).
+  - Editor **CodeMirror 6** đồng bộ Light/Dark, lưu tự động vào `localStorage`, hỗ trợ thêm/xóa/tải lên/tải xuống file `.c`, `.h`, `.txt`.
+- **Mô phỏng Đồ thị tương tác nâng cao (`Cytoscape.js`):**
+  - 11 chế độ cho CT175: Phòng thí nghiệm Biểu diễn sống (vẽ đỉnh/cung/khuyên đồng bộ Ma trận kề ↔ Danh sách cung ↔ Danh sách kề ↔ Bậc) + 10 thuật toán chạy từng bước (BFS, DFS Đệ quy vs Stack, Tô 3 màu/2 màu, Tarjan SCC, Moore–Dijkstra, Bellman–Ford & Chu trình âm, Topo Kahn & Ranking, CPM Đường găng, Kruskal/Prim, Ford–Fulkerson & Min-Cut).
+  - Hỗ trợ kéo thả đỉnh, đổi layout (`preset`, `circle`, `breadthfirst`, `cose`) và **dán trực tiếp đề bài Moodle (`n m` + danh sách cung)** để chạy mô phỏng ngay trên đồ thị của mình.
+- **Engine học tập thống nhất cho 5 học phần ĐH Cần Thơ:**
+  - Giao diện **Quiet Academic** (Clean Paper Light / Neutral Carbon Dark) với màu accent riêng cho từng môn, cỡ chữ đọc bài tùy chỉnh (`Nhỏ / Vừa / Lớn`), sao lưu & khôi phục tiến độ JSON.
+  - Toán học sắc nét bằng **KaTeX** (`$...$`, `$$...$$`), tô màu cú pháp bằng **Shiki** (fine-grained core chỉ tải C/Java/Bash), sơ đồ SVG có Lightbox phóng to/thu nhỏ, Flashcard 3D lật bằng `Space`, Trắc nghiệm & Thi thử thang 10 có đồng hồ, và Sổ tay tra cứu không dấu chuẩn ARIA.
+
+---
+
+## 5 Học phần sẵn sàng
+
+| Mã môn | Học phần | Nội dung & Công cụ | Khóa `localStorage` (tương thích v1) |
+| :--- | :--- | :--- | :--- |
+| **CT175** | Lý thuyết đồ thị | 12 bài học + 14 SVG · 11 mô phỏng Cytoscape · 6 buổi thực hành C (21 bài, 66 test tự chấm) · **C WASM IDE** · 48 TN · 36 Flashcard · Sổ tay & 12 bẫy | `ct175_graph_study_v1` |
+| **CT176** | Lập trình hướng đối tượng (Java) | 12 bài học · 6 sơ đồ UML · 79 TN + Thi thử thang 10 · 4 đề thi thực hành Java có Rubric 10 điểm & code chuẩn · 60 Flashcard · 14 Errata JLS | `ct176_oop_study_v1` |
+| **TN012** | Đại số tuyến tính & Hình học | 13 bài học Markdown + KaTeX · 42 bài tập tự luận giải chi tiết · 2 đề mẫu cuối kỳ có bấm giờ · Sổ tay thuật toán & 12 Errata CTU | `tn012_dstt_study_v1` |
+| **CT190** | Nhập môn Trí tuệ nhân tạo | 25 sơ đồ SVG · 80 TN (52 câu Đề gốc + 28 BT) · Thi thử thang 10 · 90 Flashcard 3D · 10 bài giải mẫu chi tiết | `ct190_ai_study_v1` |
+| **ML018** | Chủ nghĩa xã hội khoa học | 199 TN (7 chương) · Thi thử thang 10 · 148 Flashcard Hỏi–Đáp · Bảng mẹo con số & link luyện đề Azota | `cnxh_kh_study_v1` |
+
+---
+
+## Cấu trúc thư mục
 
 ```text
 UniTU/
-├── index.html          # Trang Main (Cổng chọn môn & tổng hợp tiến độ)
-├── home.css / home.js  # Giao diện & logic trang Main
-├── subjects.js         # Danh sách các môn học
-├── shared/
-│   ├── base.css        # Hệ thống màu Sáng/Tối, animation, dialog, accordion dùng chung
-│   ├── core.js         # Đồng bộ theme, view-transition, fallback trình duyệt
-│   └── subpage-quiet.css # Lớp đồng bộ phong cách tối giản cho các trang ôn trắc nghiệm cũ
-├── cnxh-kh/            # Trang Sub môn Chủ nghĩa xã hội khoa học (ML018)
-│   ├── index.html
-│   ├── cnxh.css / cnxh.js
-│   └── data/
-│       ├── mcq.js      # 199 câu trắc nghiệm (từ file PDF 200 câu, khuyết Câu 68)
-│       └── qa.js       # 148 câu Hỏi–Đáp nhanh (từ file DOCX ML018 Trần Hồng Trang)
-├── nhap-mon-ai/        # Trang Sub môn Nhập môn Trí tuệ nhân tạo (CT190 — ĐH Cần Thơ)
-│   ├── index.html
-│   ├── ai.css / ai.js
-│   └── data/
-│       ├── diagrams.js # 25 sơ đồ SVG (đồ thị, cây Minimax/Alpha-Beta, bản đồ, 8-puzzle, 4-Hậu, CSP)
-│       ├── mcq.js      # 80 câu trắc nghiệm (52 câu Đề thi thử CK II gốc + 28 bài tập tài liệu 77 trang) & 10 bài giải mẫu
-│       └── qa.js       # 90 thẻ Flashcard Hỏi–Đáp & Điền khuyết chia 6 chương
-├── dai-so-tuyen-tinh/  # Trang Sub môn Đại số tuyến tính & Hình học (TN012 — ĐH Cần Thơ, dạng ôn tập tự luận)
-│   ├── index.html
-│   ├── dstt.css / dstt.js
-│   └── data/
-│       ├── lessons.js  # 13 bài học lý thuyết KaTeX (Giáo trình CTU Hồ Hữu Lộc + trực giác Gilbert Strang MIT)
-│       ├── exercises.js# 42 bài tập tự luận phân 3 mức kèm lời giải chi tiết từng bước
-│       ├── exams.js    # 2 Đề mẫu tự luận cuối kỳ (Form 3 câu Chương 1 60p & Tổng hợp 5 câu 100p) có đồng hồ bấm giờ
-│       └── handbook.js # Sổ tay 10 thuật toán giải nhanh, 6 bảng công thức & 12 đính chính Errata sách CTU 2017
-├── lap-trinh-hdt/      # Trang Sub môn Lập trình hướng đối tượng (CT176 — Java, ĐH Cần Thơ: cả học & ôn tập)
-│   ├── index.html
-│   ├── oop.css / oop.js
-│   └── data/
-│       ├── diagrams.js # 6 sơ đồ lớp UML chuẩn SVG (CBCC/CBGD, LapTrinhVien/CongTyWeb & 4 đề thi thực hành)
-│       ├── lessons.js  # 12 bài học lý thuyết OOP Java chia 6 chương (đọc từ gốc, code ví dụ, bẫy thi CT176)
-│       ├── mcq.js      # 79 câu trắc nghiệm (29 câu BT Lý thuyết CBCC + 50 câu Đề cương Java) & bối cảnh mã nguồn
-│       ├── exams.js    # 4 Đề thi thực hành Java chính thức (TS. Phan Thượng Cang) kèm thang điểm tự chấm & 8 file giải mẫu
-│       └── qa.js       # 60 thẻ Flashcard 3D, 5 bảng so sánh OOP, 4 khung code phòng thi & 14 đính chính Errata JLS
-└── ly-thuyet-do-thi/   # Trang Sub môn Lý thuyết đồ thị (CT175 — C thuần, ĐH Cần Thơ · Thầy Thức)
-    ├── index.html
-    ├── graph.css / graph.js
-    ├── visualizer.js   # Phòng mô phỏng trực quan 11 chế độ (Đồ thị sống ↔ MTK/DSC, BFS, DFS, 3 màu/2 màu, Tarjan, Dijkstra, Bellman-Ford, Topo, CPM, Kruskal/Prim, Ford-Fulkerson)
-    └── data/
-        ├── diagrams.js # 14 sơ đồ SVG trực quan toàn bộ 13 tuần học (Light/Dark adaptive)
-        ├── lessons.js  # 12 bài học lý thuyết trực quan chia 6 chuyên đề bám sát đề cương CT175
-        ├── labs.js     # 6 buổi thực hành lập trình C (đề dựng lại, input/output mẫu, săn lỗi code mẫu & code C chuẩn)
-        ├── mcq.js      # 48 câu trắc nghiệm lý thuyết & chạy tay kèm giải thích chi tiết
-        └── qa.js       # 36 thẻ Flashcard 3D, bảng ánh xạ bài toán → thuật toán, khung code C & 12 bẫy kinh điển CT175
+├── index.html                        # Entry HTML kèm inline script chống nháy theme & SVG favicon
+├── vite.config.ts                    # Vite 8 + React + Tailwind v4 + ES Worker + manualChunks
+├── vitest.config.ts                  # Vitest + jsdom unit/integration tests
+├── public/_redirects                 # SPA fallback cho Cloudflare Pages (/* /index.html 200)
+├── .github/workflows/deploy.yml      # GitHub Actions deploy tự động lên GitHub Pages
+└── src/
+    ├── main.tsx                      # Mount React 19 + BrowserRouter + Theme/Progress providers
+    ├── App.tsx                       # Routes: /, /:subjectId, /:subjectId/:tab
+    ├── styles/theme.css              # Tailwind v4 + Quiet Academic Light/Dark tokens + KaTeX CSS
+    ├── types/study.ts                # Kiểu TypeScript thống nhất cho cả 5 môn
+    ├── store/
+    │   ├── themeStore.tsx            # Đồng bộ color-scheme & unitu_font_size
+    │   └── progressStore.tsx         # Đồng bộ 5 khóa localStorage v1 + Export/Import JSON
+    ├── workers/c-runner.worker.ts    # Web Worker biên dịch C (@yowasp/clang) & chạy WASI VFS
+    ├── lib/
+    │   ├── wasiExec.ts               # Runtime WASI + Virtual FS (dt1.txt, out.txt) & grader
+    │   └── cRunner.ts                # Client quản lý Worker + Timeout 5s chống treo tab
+    ├── components/
+    │   ├── layout/                   # AppHeader (2-row responsive), SettingsDialog
+    │   ├── study/                    # DocsLessonReader, LabsWorkspace, QuizPractice, MockExamRunner,
+    │   │                             # EssayExercisesView, PracticalExamsView, FlashcardDeck,
+    │   │                             # HandbookView, CodeBlock (Shiki core), MarkdownMath, DiagramLightbox
+    │   ├── graph/                    # CytoscapeVisualizer, CytoscapeCanvas, algorithms.ts (11 chế độ)
+    │   └── c-ide/                    # CPlayground, VirtualFileTabs, TestGraderPanel, samples.ts
+    ├── data/
+    │   ├── subjects.ts               # Danh mục 5 môn + lazy dynamic loaders
+    │   └── ct175/ ct176/ tn012/ ct190/ ml018/
+    └── pages/
+        ├── HomePage.tsx              # Cổng chọn môn & tổng hợp tiến độ
+        └── SubjectWorkspace.tsx      # Khung học tập động theo năng lực từng môn
 ```
 
-## Cách chạy
+---
 
-- **Chạy offline trên máy**: Bấm đúp trực tiếp vào `index.html` (trang chủ UniTU) hoặc vào thẳng từng môn (`ly-thuyet-do-thi/index.html`, `lap-trinh-hdt/index.html`, `dai-so-tuyen-tinh/index.html`, `nhap-mon-ai/index.html`, `cnxh-kh/index.html`).
-- **Deploy GitHub Pages (`IsoumaNaN/UniTU`)**: Push lên nhánh `main` → vào *Settings → Pages → Deploy from a branch (`main` / `/root`)*.
+## Phát triển & Kiểm thử cục bộ
+
+Yêu cầu **Node.js ≥ 20** (khuyến nghị Node 22+):
+
+```bash
+# 1. Cài đặt thư viện
+npm install
+
+# 2. Chạy server dev (HMR)
+npm run dev
+
+# 3. Kiểm tra kiểu TypeScript (0 lỗi)
+npm run typecheck
+
+# 4. Chạy toàn bộ bộ test Vitest (thuật toán đồ thị, toàn vẹn dữ liệu 5 môn, WASI VFS + Timeout)
+npm run test
+
+# 5. Build bản production (mặc định base: "/") và xem trước
+npm run build
+npm run preview
+```
+
+---
+
+## Hướng dẫn Deploy miễn phí
+
+### Cách 1: Cloudflare Pages *(Khuyên dùng — Free, không giới hạn băng thông, SPA sạch)*
+
+1. Đẩy nhánh chứa UniTU v2 lên GitHub (ví dụ `main` sau khi merge `feat/v2-react`).
+2. Vào [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → chọn repo `UniTU`.
+3. Điền cấu hình build:
+   - **Framework preset:** `Vite` (hoặc `None`)
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+   - **Environment variables:** *(không cần thêm gì — mặc định `VITE_BASE` là `/`)*
+4. Bấm **Save and Deploy**.
+   - File `public/_redirects` (`/* /index.html 200`) tự động được copy sang `dist/_redirects`, đảm bảo bấm F5 ở mọi route con (`/ct175/c-ide`, `/tn012/lessons`, ...) không bao giờ bị 404.
+   - Tổng kích thước `dist/` khoảng **6.5 MiB** (file lớn nhất `< 750 KiB`), nằm xa dưới giới hạn `25 MiB/file` của Cloudflare Pages.
+
+### Cách 2: GitHub Pages (GitHub Actions)
+
+Dự án đã cấu hình sẵn workflow tại [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) với biến môi trường `VITE_BASE=/UniTU/`:
+
+1. Trên GitHub repo → **Settings** → **Pages** → mục **Build and deployment / Source**, chọn **GitHub Actions**.
+2. Push code lên nhánh `main` (hoặc `feat/v2-react`, hoặc bấm **Run workflow** thủ công trong tab **Actions**).
+3. Workflow sẽ tự động chạy `npm ci` → `npm run typecheck` → `VITE_BASE=/UniTU/ npm run build`, tạo `dist/404.html` cho SPA routing và deploy lên `https://<username>.github.io/UniTU/`.
+
+Để build thử bản GitHub Pages ngay trên máy (PowerShell):
+
+```powershell
+$env:VITE_BASE="/UniTU/"; npm run build; Remove-Item Env:VITE_BASE
+```

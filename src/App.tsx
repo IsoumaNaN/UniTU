@@ -1,29 +1,41 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { useTheme } from "@/store/themeStore";
+import { Loader2 } from "lucide-react";
+import { HomePage } from "@/pages/HomePage";
 
-function FoundationPlaceholder() {
-  const { theme, resolvedTheme, cycleTheme } = useTheme();
+const LazySubjectWorkspace = lazy(() =>
+  import("@/pages/SubjectWorkspace").then((m) => ({ default: m.SubjectWorkspace })),
+);
 
+function RouteLoadingFallback() {
   return (
-    <main className="container-academic flex flex-1 flex-col items-start justify-center gap-4 py-12">
-      <span className="tag tag-primary font-mono">UniTU v2 Foundation</span>
-      <h1 className="text-2xl font-bold tracking-tight">
-        UniTU — Không gian học &amp; ôn thi ĐH Cần Thơ
-      </h1>
-      <p className="max-w-xl text-sm text-muted">
-        Vite + React 19 + TypeScript + Tailwind CSS v4 foundation ready for Wave 2 modules.
-      </p>
-      <button type="button" className="btn btn-secondary btn-sm" onClick={cycleTheme}>
-        Giao diện: {theme} ({resolvedTheme})
-      </button>
-    </main>
+    <div className="flex min-h-dvh items-center justify-center gap-2 text-sm text-muted">
+      <Loader2 className="h-5 w-5 animate-spin text-brand" />
+      <span>Đang tải không gian học tập...</span>
+    </div>
   );
 }
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<FoundationPlaceholder />} />
+      <Route path="/" element={<HomePage />} />
+      <Route
+        path="/:subjectId"
+        element={
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <LazySubjectWorkspace />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/:subjectId/:tab"
+        element={
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <LazySubjectWorkspace />
+          </Suspense>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

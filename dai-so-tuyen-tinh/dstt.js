@@ -104,13 +104,98 @@
   // ==================== SAFE MARKDOWN + KATEX + CLEAN FLOW DIAGRAMS ====================
   const katexCache = new Map();
 
+  function extractBraced(str, openIdx) {
+    if (str[openIdx] !== "{") return null;
+    let depth = 0;
+    for (let i = openIdx; i < str.length; i++) {
+      if (str[i] === "\\" && i + 1 < str.length) {
+        i++;
+        continue;
+      }
+      if (str[i] === "{") depth++;
+      else if (str[i] === "}") {
+        depth--;
+        if (depth === 0) return { content: str.slice(openIdx + 1, i), endIdx: i };
+      }
+    }
+    return null;
+  }
+
+  function enlargeArrowLabels(tex, displayMode) {
+    if (!displayMode || (!tex.includes("\\xrightarrow") && !tex.includes("\\xleftarrow"))) {
+      return tex;
+    }
+    let out = "";
+    let i = 0;
+    while (i < tex.length) {
+      const isRight = tex.startsWith("\\xrightarrow", i);
+      const isLeft = !isRight && tex.startsWith("\\xleftarrow", i);
+      if (!isRight && !isLeft) {
+        out += tex[i++];
+        continue;
+      }
+      const cmd = isRight ? "\\xrightarrow" : "\\xleftarrow";
+      let pos = i + cmd.length;
+      while (pos < tex.length && /\s/.test(tex[pos])) pos++;
+
+      // Optional [below] argument
+      let optArg = "";
+      if (tex[pos] === "[") {
+        let depth = 0;
+        const startOpt = pos;
+        while (pos < tex.length) {
+          if (tex[pos] === "[") depth++;
+          else if (tex[pos] === "]") {
+            depth--;
+            if (depth === 0) {
+              optArg = tex.slice(startOpt, pos + 1);
+              pos++;
+              break;
+            }
+          }
+          pos++;
+        }
+        while (pos < tex.length && /\s/.test(tex[pos])) pos++;
+      }
+
+      const grp = extractBraced(tex, pos);
+      if (!grp) {
+        out += cmd + optArg;
+        i = pos;
+        continue;
+      }
+
+      const inner = grp.content.trim();
+      let upgraded;
+      if (inner.startsWith("\\substack")) {
+        let sp = "\\substack".length;
+        while (sp < inner.length && /\s/.test(inner[sp])) sp++;
+        const subGrp = extractBraced(inner, sp);
+        if (subGrp && subGrp.endIdx === inner.length - 1) {
+          upgraded = `{\\small\\begin{array}{c}${subGrp.content}\\end{array}}`;
+        } else {
+          upgraded = `{\\small ${inner}}`;
+        }
+      } else if (/^\\(?:textstyle|small|normalsize|large|displaystyle)\b/.test(inner)) {
+        upgraded = inner;
+      } else {
+        upgraded = `\\small\\,${inner}\\,`;
+      }
+
+      out += `${cmd}${optArg}{${upgraded}}`;
+      i = grp.endIdx + 1;
+    }
+    return out;
+  }
+
   function renderKatex(tex, displayMode) {
-    const key = (displayMode ? "D:" : "I:") + tex;
+    const processedTex = enlargeArrowLabels(tex, displayMode);
+    const key = (displayMode ? "D:" : "I:") + processedTex;
     if (katexCache.has(key)) return katexCache.get(key);
     let html;
     if (typeof window.katex?.renderToString === "function") {
       try {
-        const rendered = window.katex.renderToString(tex, {
+        const rendered = window.katex.renderToString(processedTex, {
           displayMode,
           throwOnError: false,
           strict: "ignore"

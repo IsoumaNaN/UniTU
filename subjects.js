@@ -42,6 +42,26 @@ window.UNITU_SUBJECTS = [
     features: ["Đề gốc 52 câu + 28 BT", "25 sơ đồ SVG", "90 Flashcard 3D", "10 bài giải mẫu"]
   },
   {
+    id: "dai-so-tuyen-tinh",
+    code: "TN012",
+    name: "Đại số tuyến tính và Hình học",
+    shortName: "ĐSTT & Hình học",
+    group: "Khoa học Tự nhiên",
+    status: "ready",
+    href: "./dai-so-tuyen-tinh/index.html",
+    accent: "#0f766e",
+    accentDark: "#2dd4bf",
+    description: "Bộ ôn tập tự luận chuẩn ĐH Cần Thơ (Giáo trình Hồ Hữu Lộc + trực giác Gilbert Strang MIT): 13 bài học lý thuyết, 42 bài tập tự luận giải chi tiết, 2 đề mẫu cuối kỳ & đính chính 12+ Errata sách gốc.",
+    stats: {
+      chapters: 4,
+      mcq: 42,
+      qa: 13,
+      total: 55
+    },
+    storageKey: "tn012_dstt_study_v1",
+    features: ["13 bài học KaTeX", "42 bài tự luận giải tay", "Đề mẫu 3 câu CK", "Sổ tay & Errata CTU"]
+  },
+  {
     id: "triet-hoc",
     code: "ML014",
     name: "Triết học Mác – Lênin",

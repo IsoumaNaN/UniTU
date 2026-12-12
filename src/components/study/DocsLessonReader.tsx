@@ -132,16 +132,27 @@ export function DocsLessonReader({
   );
 
   const groupedLessons = useMemo(() => {
-    const groups: { chapterId: string; label: string; items: LessonItem[] }[] = [];
-    const byKey = new Map<string, { chapterId: string; label: string; items: LessonItem[] }>();
+    const groups: { chapterId: string; label: string; fullLabel: string; items: LessonItem[] }[] =
+      [];
+    const byKey = new Map<
+      string,
+      { chapterId: string; label: string; fullLabel: string; items: LessonItem[] }
+    >();
     for (const lesson of lessons) {
       const key = String(lesson.chapter);
       let g = byKey.get(key);
       if (!g) {
         const ch = chapterMap.get(key);
+        const fullLabel = ch ? `${ch.short} · ${ch.title}` : `Chương ${key}`;
+        const label = ch
+          ? ch.short.includes("·")
+            ? ch.short
+            : `${ch.short} · ${ch.title}`
+          : `Chương ${key}`;
         g = {
           chapterId: key,
-          label: ch ? `${ch.short} · ${ch.title}` : `Chương ${key}`,
+          label,
+          fullLabel,
           items: [],
         };
         byKey.set(key, g);
@@ -307,13 +318,13 @@ export function DocsLessonReader({
       </div>
 
       {/* 3-Column Academic Docs Grid */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[248px_minmax(0,1fr)_210px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[290px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[310px_minmax(0,1fr)_240px]">
         {/* Left Sidebar */}
         <aside
           aria-label="Mục lục bài học"
-          className="sticky top-[104px] hidden max-h-[calc(100vh-120px)] overflow-y-auto rounded-[8px] border border-border bg-surface p-3 lg:block"
+          className="sticky top-[108px] hidden max-h-[calc(100vh-124px)] overflow-y-auto rounded-[8px] border border-border bg-surface p-3.5 lg:block"
         >
-          <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
+          <div className="mb-3 flex items-center justify-between border-b border-border pb-2.5">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
               <BookOpen className="h-3.5 w-3.5" />
               Giáo trình
@@ -323,10 +334,13 @@ export function DocsLessonReader({
             </span>
           </div>
 
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             {groupedLessons.map((group) => (
               <div key={group.chapterId}>
-                <div className="mb-1 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                <div
+                  title={group.fullLabel}
+                  className="mb-1.5 px-2 text-[11.5px] font-semibold leading-snug tracking-tight text-muted"
+                >
                   {group.label}
                 </div>
                 <ul className="m-0 list-none space-y-0.5 p-0">
@@ -339,7 +353,7 @@ export function DocsLessonReader({
                           type="button"
                           onClick={() => selectLesson(lesson.id)}
                           aria-current={selected ? "page" : undefined}
-                          className={`flex w-full cursor-pointer items-start gap-2 rounded-[6px] border-0 px-2 py-1.5 text-left text-xs leading-snug transition-colors ${
+                          className={`flex w-full cursor-pointer items-start gap-2 rounded-[6px] border-0 px-2 py-2 text-left text-[13px] leading-snug transition-colors ${
                             selected
                               ? "bg-brand-soft font-semibold text-brand"
                               : "bg-transparent text-ink hover:bg-surface-alt"
@@ -353,7 +367,7 @@ export function DocsLessonReader({
                             )}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="mr-1 font-mono text-[11px] opacity-75">
+                            <span className="mr-1.5 font-mono text-[11.5px] opacity-75">
                               {lesson.code}
                             </span>
                             {lesson.title}
@@ -369,7 +383,7 @@ export function DocsLessonReader({
         </aside>
 
         {/* Center Prose Column */}
-        <article ref={articleRef} className="card min-w-0 p-5 sm:p-7">
+        <article ref={articleRef} className="card mx-auto w-full max-w-[1060px] min-w-0 p-6 sm:p-8 lg:p-9">
           {/* Header Metadata */}
           <header className="mb-6 border-b border-border pb-5">
             <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -522,14 +536,14 @@ export function DocsLessonReader({
         {/* Right Sticky TOC */}
         <aside
           aria-label="Trong bài này"
-          className="sticky top-[104px] hidden max-h-[calc(100vh-120px)] overflow-y-auto xl:block"
+          className="sticky top-[108px] hidden max-h-[calc(100vh-124px)] overflow-y-auto xl:block"
         >
           {tocItems.length > 0 && (
-            <div className="border-l border-border pl-3.5">
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+            <div className="border-l border-border pl-4">
+              <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
                 Trong bài này
               </div>
-              <ul className="m-0 list-none space-y-1.5 p-0">
+              <ul className="m-0 list-none space-y-2 p-0">
                 {tocItems.map((item) => (
                   <li key={item.id} className={item.level === 3 ? "pl-3" : ""}>
                     <a
@@ -539,7 +553,7 @@ export function DocsLessonReader({
                         const target = document.getElementById(item.id);
                         target?.scrollIntoView({ behavior: "smooth", block: "start" });
                       }}
-                      className="block text-xs leading-snug text-muted no-underline transition-colors hover:text-brand"
+                      className="block text-[12.5px] leading-snug text-muted no-underline transition-colors hover:text-brand"
                     >
                       {item.text}
                     </a>

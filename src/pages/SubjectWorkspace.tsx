@@ -339,6 +339,7 @@ export function SubjectWorkspace() {
 
   const hasMcq = Boolean(bundle?.mcq && bundle.mcq.length > 0);
   const hasPracticalExams = Boolean(bundle?.practicalExams && bundle.practicalExams.length > 0);
+  const isFluidWorkspace = activeTab === "c-ide" || activeTab === "visualizer";
 
   return (
     <div data-subject={subjectId} className="flex min-h-dvh flex-col">
@@ -353,9 +354,16 @@ export function SubjectWorkspace() {
         onSelectTab={selectTab}
         progressText={`${summary.mastered}/${summary.total}`}
         progressLabel={`${summary.mastered} trên ${summary.total} mục đã hoàn thành`}
+        fluid={isFluidWorkspace}
       />
 
-      <main className="container-academic flex-1 py-6 pb-14">
+      <main
+        className={`flex-1 ${
+          isFluidWorkspace
+            ? "container-fluid py-4 pb-8"
+            : "container-academic py-6 pb-14"
+        }`}
+      >
         {loading ? (
           <HeavyToolFallback label={`Đang tải dữ liệu ${subjectConfig.code}...`} />
         ) : loadError || !bundle ? (
@@ -377,9 +385,9 @@ export function SubjectWorkspace() {
             {activeTab === "overview" && (
               <div className="space-y-6">
                 {/* Hero Overview Card */}
-                <section className="card space-y-5 p-6">
+                <section className="card space-y-5 p-6 sm:p-7">
                   <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="max-w-2xl space-y-2">
+                    <div className="max-w-4xl space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="tag tag-primary font-mono">{subjectConfig.code}</span>
                         <span className="tag">{subjectConfig.group}</span>
@@ -475,7 +483,7 @@ export function SubjectWorkspace() {
                 </section>
 
                 {/* Quick Module Jump Cards */}
-                <section aria-label="Phân khu học tập" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <section aria-label="Phân khu học tập" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {tabs
                     .filter((t) => t.id !== "overview")
                     .map((tab) => (
@@ -507,7 +515,7 @@ export function SubjectWorkspace() {
                     <h2 className="m-0 text-base font-bold tracking-tight">
                       Lộ trình theo Chương
                     </h2>
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                       {bundle.chapters.map((ch) => {
                         const chLessons = (bundle.lessons || []).filter(
                           (l) => String(l.chapter) === String(ch.id),

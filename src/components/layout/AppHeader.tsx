@@ -26,6 +26,8 @@ export interface AppHeaderProps {
   progressText?: string;
   progressLabel?: string;
   hubQuickLinks?: { id: SubjectId; label: string; to: string }[];
+  /** Stretch header container to 100% viewport width on fluid tool workspaces (C IDE / Graph Visualizer) */
+  fluid?: boolean;
 }
 
 export function AppHeader({
@@ -36,6 +38,7 @@ export function AppHeader({
   progressText,
   progressLabel,
   hubQuickLinks,
+  fluid = false,
 }: AppHeaderProps) {
   const { resolvedTheme, setTheme } = useTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -77,12 +80,13 @@ export function AppHeader({
   };
 
   const hasSubjectTabs = Boolean(tabs && tabs.length > 0);
+  const containerClass = fluid ? "container-fluid" : "container-academic";
 
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border bg-bg/92 backdrop-blur-md">
         {/* Top Row: Brand / Breadcrumb + Hub Links + Right Actions */}
-        <div className="container-academic flex min-h-[48px] items-center justify-between gap-3">
+        <div className={`${containerClass} flex min-h-[50px] items-center justify-between gap-3`}>
           <div className="flex min-w-0 shrink-0 items-center gap-1.5">
             {subject ? (
               <>
@@ -182,81 +186,83 @@ export function AppHeader({
         {/* Dedicated Full-Width Subject Tabs Row (prevents desktop clipping on 9-tab subjects like CT175) */}
         {hasSubjectTabs && tabs && (
           <div className="border-t border-border/70 bg-bg/60">
-            <div className="container-academic relative flex items-center">
-              {canScrollLeft && (
-                <button
-                  type="button"
-                  aria-label="Cuộn thanh điều hướng sang trái"
-                  onClick={() => scrollTabsBy(-180)}
-                  className="absolute left-0 z-10 flex h-full cursor-pointer items-center border-0 bg-gradient-to-r from-bg via-bg/95 to-transparent pr-3 pl-0.5 text-muted hover:text-ink"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-              )}
+            <div className={containerClass}>
+              <div className="relative flex items-center">
+                {canScrollLeft && (
+                  <button
+                    type="button"
+                    aria-label="Cuộn thanh điều hướng sang trái"
+                    onClick={() => scrollTabsBy(-180)}
+                    className="absolute left-0 z-10 flex h-full cursor-pointer items-center border-0 bg-gradient-to-r from-bg via-bg/95 to-transparent pr-3 pl-0.5 text-muted hover:text-ink"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                )}
 
-              <nav
-                ref={navRef}
-                onScroll={updateScrollState}
-                aria-label="Điều hướng môn học"
-                className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                <ul className="m-0 flex list-none items-stretch justify-start gap-0.5 p-0">
-                  {tabs.map((tab) => {
-                    const isActive = tab.id === activeTabId;
-                    return (
-                      <li key={tab.id} className="flex shrink-0">
-                        <button
-                          type="button"
-                          aria-current={isActive ? "page" : undefined}
-                          onClick={() => onSelectTab?.(tab.id)}
-                          className={`relative inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap border-0 bg-transparent px-2.5 text-[13px] transition-colors ${
-                            isActive
-                              ? "font-semibold text-ink"
-                              : "font-medium text-muted hover:text-ink"
-                          }`}
-                        >
-                          {tab.icon && (
-                            <span
-                              className={`inline-flex items-center ${
-                                isActive ? "text-brand" : "opacity-75"
-                              }`}
-                            >
-                              {tab.icon}
-                            </span>
-                          )}
-                          <span>{tab.label}</span>
-                          {tab.badge !== undefined && tab.badge !== "" && (
-                            <span
-                              className={`font-mono text-[11px] font-medium ${
-                                isActive ? "text-brand" : "text-muted opacity-80"
-                              }`}
-                            >
-                              {tab.badge}
-                            </span>
-                          )}
-                          {isActive && (
-                            <span
-                              aria-hidden="true"
-                              className="absolute inset-x-2 bottom-0 h-[2px] bg-brand"
-                            />
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </nav>
-
-              {canScrollRight && (
-                <button
-                  type="button"
-                  aria-label="Cuộn thanh điều hướng sang phải"
-                  onClick={() => scrollTabsBy(180)}
-                  className="absolute right-0 z-10 flex h-full cursor-pointer items-center border-0 bg-gradient-to-l from-bg via-bg/95 to-transparent pr-0.5 pl-3 text-muted hover:text-ink"
+                <nav
+                  ref={navRef}
+                  onScroll={updateScrollState}
+                  aria-label="Điều hướng môn học"
+                  className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              )}
+                  <ul className="m-0 flex list-none items-stretch justify-start gap-1 p-0">
+                    {tabs.map((tab) => {
+                      const isActive = tab.id === activeTabId;
+                      return (
+                        <li key={tab.id} className="flex shrink-0">
+                          <button
+                            type="button"
+                            aria-current={isActive ? "page" : undefined}
+                            onClick={() => onSelectTab?.(tab.id)}
+                            className={`relative inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 whitespace-nowrap border-0 bg-transparent px-3 text-[13.5px] transition-colors ${
+                              isActive
+                                ? "font-semibold text-ink"
+                                : "font-medium text-muted hover:text-ink"
+                            }`}
+                          >
+                            {tab.icon && (
+                              <span
+                                className={`inline-flex items-center ${
+                                  isActive ? "text-brand" : "opacity-75"
+                                }`}
+                              >
+                                {tab.icon}
+                              </span>
+                            )}
+                            <span>{tab.label}</span>
+                            {tab.badge !== undefined && tab.badge !== "" && (
+                              <span
+                                className={`font-mono text-[11px] font-medium ${
+                                  isActive ? "text-brand" : "text-muted opacity-80"
+                                }`}
+                              >
+                                {tab.badge}
+                              </span>
+                            )}
+                            {isActive && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute inset-x-2 bottom-0 h-[2px] bg-brand"
+                              />
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </nav>
+
+                {canScrollRight && (
+                  <button
+                    type="button"
+                    aria-label="Cuộn thanh điều hướng sang phải"
+                    onClick={() => scrollTabsBy(180)}
+                    className="absolute right-0 z-10 flex h-full cursor-pointer items-center border-0 bg-gradient-to-l from-bg via-bg/95 to-transparent pr-0.5 pl-3 text-muted hover:text-ink"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}

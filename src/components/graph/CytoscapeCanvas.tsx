@@ -6,7 +6,7 @@ import cytoscape, {
   type StylesheetCSS,
   type StylesheetStyle,
 } from "cytoscape";
-import { Maximize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Expand, Focus, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import type { ResolvedTheme } from "@/store/themeStore";
 import type {
   CutOverlayInfo,
@@ -31,6 +31,8 @@ export interface CytoscapeCanvasProps {
   cutOverlay?: CutOverlayInfo;
   stageHeaderLeft?: React.ReactNode;
   stageHeaderRight?: React.ReactNode;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }
 
 interface Palette {
@@ -105,21 +107,36 @@ function resolvePalette(el: HTMLElement | null, resolvedTheme: ResolvedTheme): P
   };
 }
 
+const AUTO_FIT_PADDING = 76;
+const AUTO_FIT_MAX_ZOOM = 1.65;
+
+function fitGraphToViewport(cy: Core) {
+  if (cy.elements().length === 0) return;
+  cy.fit(undefined, AUTO_FIT_PADDING);
+  if (cy.zoom() > AUTO_FIT_MAX_ZOOM) {
+    cy.zoom({
+      level: AUTO_FIT_MAX_ZOOM,
+      renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 },
+    });
+    cy.center();
+  }
+}
+
 function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
   return [
     {
       selector: "node",
       style: {
-        width: 44,
-        height: 44,
+        width: 48,
+        height: 48,
         shape: "ellipse",
         "background-color": p.surface,
-        "border-width": 2.2,
+        "border-width": 2.5,
         "border-color": p.borderStrong,
         label: "data(label)",
         color: p.text,
         "font-family": '"Inter", "Be Vietnam Pro", system-ui, sans-serif',
-        "font-size": 14,
+        "font-size": 16,
         "font-weight": 700,
         "text-valign": "center",
         "text-halign": "center",
@@ -134,10 +151,10 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.warn,
         "border-color": p.warn,
-        "border-width": 3,
+        "border-width": 3.2,
         color: p.warnOn,
         "overlay-color": p.warn,
-        "overlay-padding": 7,
+        "overlay-padding": 8,
         "overlay-opacity": 0.24,
         "z-index": 30,
       },
@@ -147,10 +164,10 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.brand,
         "border-color": p.brand,
-        "border-width": 3,
+        "border-width": 3.2,
         color: p.brandOn,
         "overlay-color": p.brand,
-        "overlay-padding": 7,
+        "overlay-padding": 8,
         "overlay-opacity": 0.25,
         "z-index": 30,
       },
@@ -160,7 +177,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.brandSoft,
         "border-color": p.brand,
-        "border-width": 2.6,
+        "border-width": 2.8,
         color: p.brand,
       },
     },
@@ -169,7 +186,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.brand,
         "border-color": p.brand,
-        "border-width": 2.6,
+        "border-width": 2.8,
         color: p.brandOn,
       },
     },
@@ -178,7 +195,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.okSoft,
         "border-color": p.ok,
-        "border-width": 2.6,
+        "border-width": 2.8,
         color: p.ok,
       },
     },
@@ -187,7 +204,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.ok,
         "border-color": p.ok,
-        "border-width": 2.6,
+        "border-width": 2.8,
         color: p.okOn,
       },
     },
@@ -196,7 +213,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.warnSoft,
         "border-color": p.warn,
-        "border-width": 2.6,
+        "border-width": 2.8,
         color: p.warn,
       },
     },
@@ -205,7 +222,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.errSoft,
         "border-color": p.err,
-        "border-width": 2.6,
+        "border-width": 2.8,
         color: p.err,
       },
     },
@@ -214,7 +231,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.err,
         "border-color": p.err,
-        "border-width": 2.6,
+        "border-width": 2.8,
         color: p.errOn,
       },
     },
@@ -223,31 +240,31 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
       style: {
         "background-color": p.surfaceAlt,
         "border-color": p.muted,
-        "border-width": 2.2,
+        "border-width": 2.5,
         color: p.muted,
       },
     },
     {
       selector: "edge",
       style: {
-        width: 2.2,
+        width: 2.5,
         "line-color": p.borderStrong,
         "target-arrow-color": p.borderStrong,
         "target-arrow-shape": "none",
-        "arrow-scale": 1.12,
+        "arrow-scale": 1.2,
         "curve-style": "bezier",
-        "control-point-step-size": 38,
+        "control-point-step-size": 44,
         "loop-direction": "0deg",
-        "loop-sweep": "-56deg",
+        "loop-sweep": "-58deg",
         "font-family": '"JetBrains Mono", ui-monospace, monospace',
-        "font-size": 11.5,
+        "font-size": 13,
         "font-weight": 700,
         color: p.text,
         "text-background-color": p.surface,
-        "text-background-opacity": 0.96,
+        "text-background-opacity": 0.98,
         "text-background-shape": "roundrectangle",
-        "text-background-padding": "4px",
-        "text-border-width": 1,
+        "text-background-padding": "5px",
+        "text-border-width": 1.25,
         "text-border-opacity": 1,
         "text-border-color": p.borderStrong,
         "overlay-opacity": 0,
@@ -285,7 +302,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
     {
       selector: 'edge[state = "active"]',
       style: {
-        width: 3.4,
+        width: 3.8,
         "line-color": p.warn,
         "target-arrow-color": p.warn,
         color: p.warn,
@@ -297,7 +314,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
     {
       selector: 'edge[state = "tree"], edge[state = "ok"]',
       style: {
-        width: 3.2,
+        width: 3.5,
         "line-color": p.ok,
         "target-arrow-color": p.ok,
         color: p.ok,
@@ -309,7 +326,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
     {
       selector: 'edge[state = "brand"]',
       style: {
-        width: 2.8,
+        width: 3.1,
         "line-color": p.brand,
         "target-arrow-color": p.brand,
         color: p.brand,
@@ -321,7 +338,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
     {
       selector: 'edge[state = "err"]',
       style: {
-        width: 3.2,
+        width: 3.5,
         "line-color": p.err,
         "target-arrow-color": p.err,
         color: p.err,
@@ -333,7 +350,7 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
     {
       selector: 'edge[state = "dim"]',
       style: {
-        width: 1.6,
+        width: 1.8,
         "line-color": p.borderStrong,
         "target-arrow-color": p.borderStrong,
         "line-style": "dashed",
@@ -347,7 +364,7 @@ function buildLayoutOptions(layoutName: GraphLayoutName, directed: boolean): Lay
   if (layoutName === "circle") {
     return {
       name: "circle",
-      padding: 46,
+      padding: 68,
       animate: true,
       animationDuration: 260,
       avoidOverlap: true,
@@ -357,8 +374,8 @@ function buildLayoutOptions(layoutName: GraphLayoutName, directed: boolean): Lay
     return {
       name: "breadthfirst",
       directed,
-      padding: 46,
-      spacingFactor: 1.15,
+      padding: 68,
+      spacingFactor: 1.2,
       animate: true,
       animationDuration: 260,
       avoidOverlap: true,
@@ -367,16 +384,16 @@ function buildLayoutOptions(layoutName: GraphLayoutName, directed: boolean): Lay
   if (layoutName === "cose") {
     return {
       name: "cose",
-      padding: 46,
+      padding: 68,
       animate: false,
-      nodeOverlap: 24,
-      idealEdgeLength: () => 105,
-      nodeRepulsion: () => 5500,
+      nodeOverlap: 32,
+      idealEdgeLength: () => 125,
+      nodeRepulsion: () => 6800,
     };
   }
   return {
     name: "preset",
-    padding: 46,
+    padding: AUTO_FIT_PADDING,
     fit: true,
   };
 }
@@ -414,15 +431,15 @@ function toElementDefs(nodes: GraphNodeSnapshot[], edges: GraphEdgeSnapshot[], d
 function badgeToneClasses(tone: ToneKind | undefined): string {
   switch (tone) {
     case "brand":
-      return "text-[var(--brand)] border-[color-mix(in_srgb,var(--brand)_35%,var(--border))]";
+      return "bg-[color-mix(in_srgb,var(--brand-soft)_88%,var(--surface))] text-[var(--brand)] border-[color-mix(in_srgb,var(--brand)_42%,var(--border))]";
     case "ok":
-      return "text-[var(--ok)] border-[color-mix(in_srgb,var(--ok)_35%,var(--border))]";
+      return "bg-[color-mix(in_srgb,var(--ok-soft)_88%,var(--surface))] text-[var(--ok)] border-[color-mix(in_srgb,var(--ok)_42%,var(--border))]";
     case "warn":
-      return "text-[var(--warn)] border-[color-mix(in_srgb,var(--warn)_40%,var(--border))]";
+      return "bg-[color-mix(in_srgb,var(--warn-soft)_90%,var(--surface))] text-[var(--warn)] border-[color-mix(in_srgb,var(--warn)_48%,var(--border))]";
     case "err":
-      return "text-[var(--err)] border-[color-mix(in_srgb,var(--err)_40%,var(--border))]";
+      return "bg-[color-mix(in_srgb,var(--err-soft)_90%,var(--surface))] text-[var(--err)] border-[color-mix(in_srgb,var(--err)_45%,var(--border))]";
     default:
-      return "text-[var(--text-muted)] border-[var(--border)]";
+      return "bg-[color-mix(in_srgb,var(--surface)_96%,transparent)] text-[var(--text-muted)] border-[var(--border-strong)]";
   }
 }
 
@@ -439,6 +456,8 @@ export function CytoscapeCanvas({
   cutOverlay,
   stageHeaderLeft,
   stageHeaderRight,
+  isFullscreen = false,
+  onToggleFullscreen,
 }: CytoscapeCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cyRef = useRef<Core | null>(null);
@@ -446,6 +465,7 @@ export function CytoscapeCanvas({
   const onNodeTapRef = useRef(onNodeTap);
   const prevGraphKeyRef = useRef<string | null>(null);
   const prevLayoutRef = useRef<GraphLayoutName>(layoutName);
+  const prevFullscreenRef = useRef<boolean>(isFullscreen);
   const rafRef = useRef<number | null>(null);
 
   const [badges, setBadges] = useState<BadgePosition[]>([]);
@@ -499,7 +519,7 @@ export function CytoscapeCanvas({
       elements: [],
       style: buildCytoscapeStyle(palette),
       minZoom: 0.4,
-      maxZoom: 2.4,
+      maxZoom: 2.6,
       wheelSensitivity: 0.2,
       boxSelectionEnabled: false,
       autounselectify: true,
@@ -524,7 +544,7 @@ export function CytoscapeCanvas({
           cy.resize();
           if (wasZeroSize && container.clientWidth > 0 && container.clientHeight > 0) {
             wasZeroSize = false;
-            cy.fit(undefined, 48);
+            fitGraphToViewport(cy);
           }
           scheduleBadgeSync();
         }
@@ -572,7 +592,7 @@ export function CytoscapeCanvas({
       prevLayoutRef.current = layoutName;
 
       if (layoutName === "preset") {
-        cy.fit(undefined, 48);
+        fitGraphToViewport(cy);
       } else {
         cy.layout(buildLayoutOptions(layoutName, directed)).run();
       }
@@ -637,7 +657,7 @@ export function CytoscapeCanvas({
             if (ele.length > 0) ele.position({ x: n.x, y: n.y });
           }
         });
-        cy.fit(undefined, 48);
+        fitGraphToViewport(cy);
       } else {
         cy.layout(buildLayoutOptions(layoutName, directed)).run();
       }
@@ -646,10 +666,26 @@ export function CytoscapeCanvas({
     scheduleBadgeSync();
   }, [nodes, edges, directed, graphKey, layoutName, scheduleBadgeSync]);
 
+  // 4. Re-resize and re-fit smoothly when toggling fullscreen
+  useEffect(() => {
+    if (prevFullscreenRef.current === isFullscreen) return;
+    prevFullscreenRef.current = isFullscreen;
+    const cy = cyRef.current;
+    if (!cy || cy.destroyed()) return;
+    const id = window.requestAnimationFrame(() => {
+      if (!cy.destroyed()) {
+        cy.resize();
+        fitGraphToViewport(cy);
+        scheduleBadgeSync();
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [isFullscreen, scheduleBadgeSync]);
+
   const handleZoom = (factor: number) => {
     const cy = cyRef.current;
     if (!cy || cy.destroyed()) return;
-    const nextZoom = Math.min(2.4, Math.max(0.4, cy.zoom() * factor));
+    const nextZoom = Math.min(2.6, Math.max(0.4, cy.zoom() * factor));
     cy.zoom({
       level: nextZoom,
       renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 },
@@ -659,7 +695,8 @@ export function CytoscapeCanvas({
   const handleFit = () => {
     const cy = cyRef.current;
     if (!cy || cy.destroyed()) return;
-    cy.fit(undefined, 48);
+    fitGraphToViewport(cy);
+    scheduleBadgeSync();
   };
 
   const handleResetLayout = () => {
@@ -675,18 +712,18 @@ export function CytoscapeCanvas({
         if (ele.length > 0) ele.position({ x: n.x, y: n.y });
       }
     });
-    cy.fit(undefined, 48);
+    fitGraphToViewport(cy);
     scheduleBadgeSync();
   };
 
   return (
     <div className="flex flex-col">
       {/* Stage Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-alt)] px-3.5 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border)] bg-[var(--surface-alt)] px-4 py-2.5 text-[13px]">
         <div className="flex flex-wrap items-center gap-2 font-semibold text-[var(--text)]">
           {stageHeaderLeft}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {stageHeaderRight}
           <label className="inline-flex items-center gap-1 text-[var(--text-muted)]">
             <span className="sr-only">Bố cục đồ thị</span>
@@ -694,7 +731,7 @@ export function CytoscapeCanvas({
               aria-label="Chọn bố cục đồ thị"
               value={layoutName}
               onChange={(e) => onLayoutChange(e.target.value as GraphLayoutName)}
-              className="h-7 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--text)]"
+              className="h-8 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-[13px] text-[var(--text)]"
             >
               {LAYOUT_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -703,49 +740,83 @@ export function CytoscapeCanvas({
               ))}
             </select>
           </label>
-          <div className="inline-flex items-center rounded border border-[var(--border-strong)] bg-[var(--surface)]">
+          <div className="inline-flex items-center overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--surface)]">
             <button
               type="button"
               onClick={() => handleZoom(1.18)}
-              className="inline-flex h-7 w-7 items-center justify-center text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]"
+              className="inline-flex h-8 w-8 items-center justify-center text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-alt)] hover:text-[var(--text)] cursor-pointer"
               title="Phóng to"
               aria-label="Phóng to"
             >
-              <ZoomIn className="h-3.5 w-3.5" />
+              <ZoomIn className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={() => handleZoom(0.84)}
-              className="inline-flex h-7 w-7 items-center justify-center border-l border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]"
+              className="inline-flex h-8 w-8 items-center justify-center border-l border-[var(--border)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-alt)] hover:text-[var(--text)] cursor-pointer"
               title="Thu nhỏ"
               aria-label="Thu nhỏ"
             >
-              <ZoomOut className="h-3.5 w-3.5" />
+              <ZoomOut className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={handleFit}
-              className="inline-flex h-7 w-7 items-center justify-center border-l border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]"
+              className="inline-flex h-8 w-8 items-center justify-center border-l border-[var(--border)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-alt)] hover:text-[var(--text)] cursor-pointer"
               title="Vừa khung"
               aria-label="Vừa khung"
             >
-              <Maximize2 className="h-3.5 w-3.5" />
+              <Focus className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={handleResetLayout}
-              className="inline-flex h-7 w-7 items-center justify-center border-l border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]"
+              className="inline-flex h-8 w-8 items-center justify-center border-l border-[var(--border)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-alt)] hover:text-[var(--text)] cursor-pointer"
               title="Đặt lại vị trí đỉnh"
               aria-label="Đặt lại vị trí đỉnh"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-4 w-4" />
             </button>
           </div>
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              aria-pressed={isFullscreen}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                isFullscreen
+                  ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
+                  : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--brand)] hover:bg-[var(--surface-alt)]"
+              }`}
+              title={isFullscreen ? "Thu gọn khỏi toàn màn hình (Esc)" : "Mở rộng toàn màn hình"}
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>Thu gọn</span>
+                </>
+              ) : (
+                <>
+                  <Expand className="h-3.5 w-3.5" />
+                  <span>Mở rộng toàn màn hình</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Interactive Cytoscape Canvas + Synced Badges */}
-      <div className="relative h-[360px] w-full overflow-hidden bg-[var(--surface)] sm:h-[400px]">
+      <div
+        className={`relative w-full overflow-hidden bg-[var(--surface)] ${
+          isFullscreen ? "h-[calc(100vh-250px)] min-h-[560px]" : "h-[520px] xl:h-[600px]"
+        }`}
+        style={{
+          backgroundImage:
+            "radial-gradient(color-mix(in srgb, var(--border-strong) 38%, transparent) 1px, transparent 1px)",
+          backgroundSize: "22px 22px",
+        }}
+      >
         <div
           ref={containerRef}
           className={`h-full w-full ${interactive ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`}
@@ -754,7 +825,7 @@ export function CytoscapeCanvas({
 
         {/* Min-Cut (S, T) Overlay Chip Bar */}
         {cutOverlay && (
-          <div className="pointer-events-none absolute inset-x-3 top-2.5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[color-mix(in_srgb,var(--err)_40%,var(--border))] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-3 py-1.5 text-xs shadow-sm backdrop-blur-xs">
+          <div className="pointer-events-none absolute inset-x-3.5 top-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[color-mix(in_srgb,var(--err)_40%,var(--border))] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-3.5 py-2 text-[13px] shadow-sm backdrop-blur-xs">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-[var(--brand)]">
                 S = {"{"}
@@ -781,16 +852,16 @@ export function CytoscapeCanvas({
             <div key={b.id}>
               {b.topBadge && (
                 <div
-                  className={`absolute -translate-x-1/2 -translate-y-full rounded border bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none whitespace-nowrap shadow-xs ${badgeToneClasses(b.topTone)}`}
-                  style={{ left: b.x, top: b.y - b.halfH - 5 }}
+                  className={`absolute -translate-x-1/2 -translate-y-full rounded-md border px-2 py-0.5 font-mono text-[12px] font-semibold leading-tight tracking-tight whitespace-nowrap shadow-sm backdrop-blur-[2px] ${badgeToneClasses(b.topTone)}`}
+                  style={{ left: b.x, top: b.y - b.halfH - 8 }}
                 >
                   {b.topBadge}
                 </div>
               )}
               {b.botBadge && (
                 <div
-                  className={`absolute -translate-x-1/2 rounded border bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none whitespace-nowrap shadow-xs ${badgeToneClasses(b.botTone)}`}
-                  style={{ left: b.x, top: b.y + b.halfH + 5 }}
+                  className={`absolute -translate-x-1/2 rounded-md border px-2 py-0.5 font-mono text-[12px] font-semibold leading-tight tracking-tight whitespace-nowrap shadow-sm backdrop-blur-[2px] ${badgeToneClasses(b.botTone)}`}
+                  style={{ left: b.x, top: b.y + b.halfH + 8 }}
                 >
                   {b.botBadge}
                 </div>

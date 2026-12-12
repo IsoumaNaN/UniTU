@@ -40,10 +40,10 @@ export function DiagramLightbox({ diagram, onClose }: DiagramLightboxProps) {
         if (e.target === dialogRef.current) onClose();
       }}
       aria-labelledby="diagram-lightbox-title"
-      className="m-auto max-h-[90vh] w-[min(1040px,calc(100vw-2rem))] overflow-hidden rounded-[10px] border border-border-strong bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60"
+      className="m-auto max-h-[92vh] w-[min(1440px,calc(100vw-2rem))] overflow-hidden rounded-[10px] border border-border-strong bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60"
     >
       {diagram && (
-        <div className="flex max-h-[90vh] flex-col">
+        <div className="flex max-h-[92vh] flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
             <h3 id="diagram-lightbox-title" className="m-0 text-sm font-semibold">
               {diagram.title || "Sơ đồ trực quan"}
@@ -92,9 +92,9 @@ export function DiagramLightbox({ diagram, onClose }: DiagramLightboxProps) {
             </div>
           </div>
 
-          <div className="flex-1 overflow-auto bg-bg p-4">
+          <div className="flex-1 overflow-auto bg-bg p-5">
             <div
-              className="diagram-stage-wrap mx-auto transition-[width] duration-150"
+              className="diagram-stage-wrap mx-auto w-full transition-[width] duration-150"
               style={{ width: `${zoom}%` }}
               dangerouslySetInnerHTML={{ __html: diagram.svg }}
             />
@@ -123,9 +123,9 @@ export function DiagramCard({ diagram, className = "" }: DiagramCardProps) {
 
   return (
     <>
-      <figure className={`diagram-box m-0 ${className}`}>
-        <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-alt px-3.5 py-2">
-          <span className="text-xs font-semibold text-ink">
+      <figure className={`diagram-box m-0 w-full ${className}`}>
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-alt px-4 py-2.5">
+          <span className="text-[13px] font-semibold text-ink">
             {diagram.title || "Sơ đồ trực quan"}
           </span>
           <button
@@ -148,11 +148,11 @@ export function DiagramCard({ diagram, className = "" }: DiagramCardProps) {
             }
           }}
           title="Nhấn để phóng to sơ đồ"
-          className="diagram-stage-wrap cursor-zoom-in p-3"
+          className="diagram-stage-wrap w-full cursor-zoom-in p-4 sm:p-5"
           dangerouslySetInnerHTML={{ __html: diagram.svg }}
         />
         {diagram.caption && (
-          <figcaption className="border-t border-border bg-surface-alt/60 px-3.5 py-2 text-xs text-muted">
+          <figcaption className="border-t border-border bg-surface-alt/60 px-4 py-2.5 text-xs leading-relaxed text-muted">
             {diagram.caption}
           </figcaption>
         )}

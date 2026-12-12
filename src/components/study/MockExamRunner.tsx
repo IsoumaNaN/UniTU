@@ -188,8 +188,8 @@ export function MockExamRunner({
     );
 
     return (
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <section className="card space-y-5 p-6">
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <section className="card space-y-5 p-6 sm:p-7">
           <div>
             <span className="tag tag-primary font-mono">Thi thử Thang 10</span>
             <h2 className="mt-2 mb-1 text-xl font-bold tracking-tight">
@@ -308,7 +308,7 @@ export function MockExamRunner({
               Chưa có lượt thi thử nào. Hãy làm bài đầu tiên để đo mức độ sẵn sàng.
             </p>
           ) : (
-            <div className="study-table-wrap max-h-[340px] overflow-y-auto">
+            <div className="study-table-wrap max-h-[440px] overflow-y-auto">
               <table className="study-table">
                 <thead>
                   <tr>
@@ -350,9 +350,9 @@ export function MockExamRunner({
     const ctx = q?.context ? contexts[q.context] : undefined;
 
     return (
-      <div className="space-y-4">
+      <div className="mx-auto w-full max-w-[1440px] space-y-5">
         {/* Sticky Exam Header */}
-        <div className="card sticky top-[98px] z-30 flex flex-wrap items-center justify-between gap-3 p-3.5">
+        <div className="card sticky top-[102px] z-30 flex flex-wrap items-center justify-between gap-3 p-3.5">
           <div className="flex items-center gap-3">
             <span
               className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 font-mono text-sm font-bold tabular-nums ${
@@ -399,9 +399,9 @@ export function MockExamRunner({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_310px] xl:grid-cols-[minmax(0,1fr)_330px]">
           {q && (
-            <article className="card space-y-4 p-5 sm:p-6">
+            <article className="card space-y-5 p-6 sm:p-7">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <span className="tag tag-primary font-mono">
                   Câu {idx + 1} / {examQuestions.length}
@@ -439,7 +439,7 @@ export function MockExamRunner({
                 </details>
               )}
 
-              <div className="study-prose text-base font-semibold leading-relaxed">
+              <div className="study-prose text-[17px] font-semibold leading-relaxed sm:text-lg">
                 <MarkdownMath content={q.q} mode="inline" />
               </div>
 
@@ -510,11 +510,11 @@ export function MockExamRunner({
           )}
 
           {/* Exam Navigator */}
-          <aside className="card space-y-3 p-4">
+          <aside className="card space-y-3.5 p-4 lg:sticky lg:top-[174px]">
             <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">
               Danh sách câu hỏi
             </h3>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-6 gap-1.5">
               {examQuestions.map((item, i) => {
                 const isAnswered = answers[String(item.id)] !== undefined;
                 const isFlagged = Boolean(flagged[String(item.id)]);
@@ -556,7 +556,7 @@ export function MockExamRunner({
   });
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto w-full max-w-[1440px] space-y-5">
       {lastResult && (
         <section className="card flex flex-wrap items-center justify-between gap-4 p-6">
           <div className="space-y-1">

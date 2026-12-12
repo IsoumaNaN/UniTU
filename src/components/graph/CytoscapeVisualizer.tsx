@@ -73,10 +73,10 @@ function legendDotStyle(tone: ToneKind): string {
 function LegendStrip({ items }: { items: LegendItem[] }) {
   if (!items.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--border)] bg-[var(--surface-alt)] px-3.5 py-2 text-xs text-[var(--text-muted)]">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--border)] bg-[var(--surface-alt)] px-4 py-2.5 text-[13px] text-[var(--text-muted)]">
       {items.map((item, idx) => (
-        <span key={idx} className="inline-flex items-center gap-1.5">
-          <i className={`inline-block h-2.5 w-2.5 rounded-full border ${legendDotStyle(item.tone)}`} />
+        <span key={idx} className="inline-flex items-center gap-2">
+          <i className={`inline-block h-3 w-3 shrink-0 rounded-full border ${legendDotStyle(item.tone)}`} />
           {item.text}
         </span>
       ))}
@@ -111,8 +111,19 @@ export function CytoscapeVisualizer({
     }
   }, [initialMode]);
 
-  // Shared Cytoscape layout selector
+  // Shared Cytoscape layout selector & Fullscreen mode
   const [layoutName, setLayoutName] = useState<GraphLayoutName>("preset");
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  // Lock background page scroll while Fullscreen overlay is open
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isFullscreen]);
 
   /* -------------------- MODE 1: LIVE GRAPH LAB STATE -------------------- */
   const [labDirected, setLabDirected] = useState<boolean>(false);
@@ -326,7 +337,7 @@ export function CytoscapeVisualizer({
     return () => window.clearTimeout(timer);
   }, [isPlaying, algoRun, speedMs, stepIdx]);
 
-  // Keyboard ArrowLeft / ArrowRight & Escape (Lab deselect)
+  // Keyboard ArrowLeft / ArrowRight & Escape (exit Fullscreen or Lab deselect)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -336,6 +347,12 @@ export function CytoscapeVisualizer({
         tag === "SELECT" ||
         Boolean((e.target as HTMLElement | null)?.isContentEditable);
       if (isEditable) return;
+
+      if (e.key === "Escape" && isFullscreen) {
+        e.preventDefault();
+        setIsFullscreen(false);
+        return;
+      }
 
       if (activeMode === "repr") {
         if (e.key === "Escape") setSelectedLabNode(null);
@@ -355,7 +372,7 @@ export function CytoscapeVisualizer({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeMode, algoRun]);
+  }, [activeMode, algoRun, isFullscreen]);
 
   const handleApplyCustomGraph = () => {
     if (!activeAlgoMode) return;
@@ -425,10 +442,17 @@ export function CytoscapeVisualizer({
   const modeCfg = activeAlgoMode ? getModeGraphConfig(activeAlgoMode, activeVariant) : null;
 
   return (
-    <section className="mx-auto flex w-full max-w-[1160px] flex-col gap-3.5" aria-label="Phòng mô phỏng Đồ thị CT175">
-      {/* 11-Mode Navigation Strip */}
+    <section
+      className={
+        isFullscreen
+          ? "fixed inset-0 z-50 flex w-full flex-col gap-4 overflow-y-auto bg-[var(--bg)] p-4 sm:p-5"
+          : "flex w-full flex-col gap-4"
+      }
+      aria-label="Phòng mô phỏng Đồ thị CT175"
+    >
+      {/* 11-Mode Wrapping Flex Pill Bar (all 11 modes visible at a glance, zero scrolling) */}
       <div
-        className="flex gap-1.5 overflow-x-auto border-b border-[var(--border)] pb-2.5"
+        className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2.5"
         role="group"
         aria-label="Chọn chế độ mô phỏng thuật toán CT175"
       >
@@ -443,10 +467,10 @@ export function CytoscapeVisualizer({
                 setIsPlaying(false);
                 setActiveMode(m.id);
               }}
-              className={`shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 text-[0.82rem] transition-colors cursor-pointer ${
+              className={`whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] leading-snug transition-colors cursor-pointer ${
                 pressed
-                  ? "border-[var(--brand)] bg-[var(--brand)] font-semibold text-[var(--brand-on)]"
-                  : "border-[var(--border)] bg-[var(--surface)] font-medium text-[var(--text-muted)] hover:border-[var(--brand)] hover:text-[var(--text)]"
+                  ? "border-[var(--brand)] bg-[var(--brand)] font-semibold text-[var(--brand-on)] shadow-xs"
+                  : "border-[var(--border)] bg-[var(--surface-alt)] font-medium text-[var(--text-muted)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--text)]"
               }`}
             >
               {m.label}
@@ -457,15 +481,15 @@ export function CytoscapeVisualizer({
 
       {/* ==================== MODE 1: LIVE GRAPH REPRESENTATION LAB ==================== */}
       {activeMode === "repr" && (
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-4">
           {/* Subbar: Undirected/Directed + Presets */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
             <div className="inline-flex items-center gap-0.5 rounded-md border border-[var(--border)] bg-[var(--surface-alt)] p-0.5" role="group" aria-label="Loại đồ thị">
               <button
                 type="button"
                 aria-pressed={!labDirected}
                 onClick={() => handleLabDirectionChange(false)}
-                className={`rounded px-3 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                className={`rounded px-3.5 py-1.5 text-[13px] font-medium cursor-pointer transition-colors ${
                   !labDirected
                     ? "bg-[var(--surface)] font-semibold text-[var(--text)] shadow-xs"
                     : "text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -477,7 +501,7 @@ export function CytoscapeVisualizer({
                 type="button"
                 aria-pressed={labDirected}
                 onClick={() => handleLabDirectionChange(true)}
-                className={`rounded px-3 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                className={`rounded px-3.5 py-1.5 text-[13px] font-medium cursor-pointer transition-colors ${
                   labDirected
                     ? "bg-[var(--surface)] font-semibold text-[var(--text)] shadow-xs"
                     : "text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -487,7 +511,7 @@ export function CytoscapeVisualizer({
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleLabPreset("simple")}>
                 Mẫu đơn đồ thị
               </button>
@@ -513,7 +537,7 @@ export function CytoscapeVisualizer({
           </div>
 
           {/* Lab Main Grid */}
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(380px,1fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(420px,1fr)]">
             <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
               <CytoscapeCanvas
                 nodes={labComputed.nodes}
@@ -525,6 +549,8 @@ export function CytoscapeVisualizer({
                 interactive
                 onNodeTap={handleLabNodeTap}
                 resolvedTheme={resolvedTheme}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={() => setIsFullscreen((f) => !f)}
                 stageHeaderLeft={
                   <span>
                     Hình vẽ tương tác · {labDirected ? "Có hướng" : "Vô hướng"} (n = 5, m = {labComputed.edgeList.length})
@@ -532,7 +558,7 @@ export function CytoscapeVisualizer({
                 }
                 stageHeaderRight={
                   selectedLabNode != null ? (
-                    <span className="inline-flex items-center gap-1.5 rounded bg-[var(--brand-soft)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--brand)]">
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand-soft)] px-2.5 py-1 font-mono text-[12px] font-semibold text-[var(--brand)]">
                       Đang chọn đỉnh {selectedLabNode} — bấm đỉnh đích
                       <button
                         type="button"
@@ -543,7 +569,7 @@ export function CytoscapeVisualizer({
                       </button>
                     </span>
                   ) : (
-                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    <span className="font-mono text-[12px] text-[var(--text-muted)]">
                       Bấm 2 đỉnh (hoặc bấm 2 lần cùng 1 đỉnh để tạo khuyên)
                     </span>
                   )
@@ -561,27 +587,27 @@ export function CytoscapeVisualizer({
             </div>
 
             {/* Live Representation Panels */}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {/* 1. Interactive Adjacency Matrix */}
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3.5">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="m-0 text-[13px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
                     1. Ma trận kề <code>A[u][v]</code> (bấm ô để bật/tắt)
                   </h3>
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  <span className="rounded bg-[var(--brand-soft)] px-2 py-0.5 font-mono text-[13px] font-semibold text-[var(--brand)]">
                     {labDirected ? `Σin = Σout = ${labComputed.degSum}` : `Σdeg = ${labComputed.degSum} = 2m`}
                   </span>
                 </div>
-                <table className="w-full border-collapse font-mono text-xs">
+                <table className="w-full border-collapse font-mono text-[14px]">
                   <thead>
                     <tr>
-                      <th className="border border-[var(--border)] bg-[var(--surface-alt)] p-1 text-[var(--text-muted)]">
+                      <th className="border border-[var(--border)] bg-[var(--surface-alt)] p-2 text-[var(--text-muted)]">
                         A
                       </th>
                       {LAB_NODES.map((col) => (
                         <th
                           key={col.id}
-                          className="border border-[var(--border)] bg-[var(--surface-alt)] p-1 font-bold text-[var(--text-muted)]"
+                          className="border border-[var(--border)] bg-[var(--surface-alt)] p-2 font-bold text-[var(--text-muted)]"
                         >
                           {col.id}
                         </th>
@@ -591,19 +617,19 @@ export function CytoscapeVisualizer({
                   <tbody>
                     {LAB_NODES.map((row) => (
                       <tr key={row.id}>
-                        <th className="border border-[var(--border)] bg-[var(--surface-alt)] p-1 font-bold text-[var(--text-muted)]">
+                        <th className="border border-[var(--border)] bg-[var(--surface-alt)] p-2 font-bold text-[var(--text-muted)]">
                           {row.id}
                         </th>
                         {LAB_NODES.map((col) => {
                           const val = labAdj[row.id][col.id];
                           const isLoop = row.id === col.id && val > 0;
                           return (
-                            <td key={col.id} className="border border-[var(--border)] p-0.5 text-center">
+                            <td key={col.id} className="border border-[var(--border)] p-1 text-center">
                               <button
                                 type="button"
                                 onClick={() => toggleLabEdge(row.id, col.id)}
                                 aria-label={`Bật tắt cung (${row.id}, ${col.id})`}
-                                className={`h-7 w-full rounded font-mono text-xs transition-colors cursor-pointer ${
+                                className={`h-10 w-full rounded-md font-mono text-[14px] transition-colors cursor-pointer ${
                                   isLoop
                                     ? "bg-[var(--err-soft)] font-bold text-[var(--err)]"
                                     : val > 0
@@ -623,17 +649,17 @@ export function CytoscapeVisualizer({
               </div>
 
               {/* 2. Edge List */}
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3.5">
-                <h3 className="mb-2 mt-0 text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+                <h3 className="mb-3 mt-0 text-[13px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
                   2. Danh sách cung{" "}
                   <code>edges[0..{Math.max(0, labComputed.edgeList.length - 1)}]</code>
                 </h3>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {labComputed.edgeList.length > 0 ? (
                     labComputed.edgeList.map(([u, v], idx) => (
                       <span
                         key={`${u}-${v}-${idx}`}
-                        className={`rounded border px-2 py-0.5 font-mono text-xs ${
+                        className={`rounded-md border px-2.5 py-1 font-mono text-[13px] ${
                           u === v
                             ? "border-[color-mix(in_srgb,var(--err)_35%,var(--border))] bg-[var(--err-soft)] font-semibold text-[var(--err)]"
                             : "border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)]"
@@ -643,23 +669,23 @@ export function CytoscapeVisualizer({
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-[var(--text-muted)]">Chưa có cung nào (m = 0)</span>
+                    <span className="text-[13px] text-[var(--text-muted)]">Chưa có cung nào (m = 0)</span>
                   )}
                 </div>
               </div>
 
               {/* 3. Adjacency List & Live Degrees */}
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3.5">
-                <h3 className="mb-2 mt-0 text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+                <h3 className="mb-3 mt-0 text-[13px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
                   3. Danh sách kề <code>neighbours(u)</code> & Bậc đỉnh
                 </h3>
-                <div className="flex flex-col gap-1.5 font-mono text-xs">
+                <div className="flex flex-col gap-2 font-mono text-[14px]">
                   {labComputed.adjLists.map((row, idx) => {
                     const degInfo = labComputed.degrees[idx];
                     return (
                       <div
                         key={row.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded bg-[var(--surface-alt)] px-2.5 py-1.5"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-alt)] px-3.5 py-2"
                       >
                         <div>
                           <strong className="text-[var(--text)]">{row.id}</strong>{" "}
@@ -671,12 +697,12 @@ export function CytoscapeVisualizer({
                           )}
                         </div>
                         {labDirected ? (
-                          <span className="text-[11px] text-[var(--brand)]">
+                          <span className="text-[13px] font-semibold text-[var(--brand)]">
                             in={degInfo.inDeg} · out={degInfo.outDeg}
                           </span>
                         ) : (
                           <span
-                            className={`text-[11px] font-semibold ${
+                            className={`text-[13px] font-semibold ${
                               degInfo.hasLoop ? "text-[var(--err)]" : "text-[var(--brand)]"
                             }`}
                           >
@@ -696,12 +722,12 @@ export function CytoscapeVisualizer({
 
       {/* ==================== MODES 2-11: ALGORITHM STEPPER ==================== */}
       {activeMode !== "repr" && algoRun && currentStep && (
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-4">
           {/* Subbar: Title + Variants + Stepper Controls */}
-          <div className="flex flex-col gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h3 className="m-0 text-[0.94rem] font-semibold text-[var(--text)]">
+          <div className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <h3 className="m-0 text-[1rem] font-semibold text-[var(--text)]">
                   {algoRun.title}
                 </h3>
                 {activeModeMeta.sub && (
@@ -721,7 +747,7 @@ export function CytoscapeVisualizer({
                             setIsPlaying(false);
                             setVariants((prev) => ({ ...prev, [activeMode]: sub.id }));
                           }}
-                          className={`rounded px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                          className={`rounded px-3 py-1.5 text-[13px] font-medium cursor-pointer transition-colors ${
                             pressed
                               ? "bg-[var(--surface)] font-semibold text-[var(--text)] shadow-xs"
                               : "text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -736,7 +762,7 @@ export function CytoscapeVisualizer({
               </div>
 
               {/* Stepper Controls */}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -746,7 +772,7 @@ export function CytoscapeVisualizer({
                     setStepIdx((p) => Math.max(0, p - 1));
                   }}
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft className="h-4 w-4" />
                   Lùi
                 </button>
                 <button
@@ -763,12 +789,12 @@ export function CytoscapeVisualizer({
                 >
                   {isPlaying ? (
                     <>
-                      <Pause className="h-3.5 w-3.5" />
+                      <Pause className="h-4 w-4" />
                       Tạm dừng
                     </>
                   ) : (
                     <>
-                      <Play className="h-3.5 w-3.5" />
+                      <Play className="h-4 w-4" />
                       Tự chạy
                     </>
                   )}
@@ -783,7 +809,7 @@ export function CytoscapeVisualizer({
                   }}
                 >
                   Tiếp
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
@@ -797,13 +823,13 @@ export function CytoscapeVisualizer({
                   Đầu
                 </button>
 
-                <label className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+                <label className="inline-flex items-center gap-1 text-[13px] text-[var(--text-muted)]">
                   <span className="sr-only">Tốc độ phát</span>
                   <select
                     aria-label="Tốc độ tự chạy"
                     value={speedMs}
                     onChange={(e) => setSpeedMs(Number(e.target.value))}
-                    className="h-8 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 font-mono text-xs text-[var(--text)]"
+                    className="h-8 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 font-mono text-[13px] text-[var(--text)]"
                   >
                     {SPEED_OPTIONS.map((sp) => (
                       <option key={sp.ms} value={sp.ms}>
@@ -813,15 +839,15 @@ export function CytoscapeVisualizer({
                   </select>
                 </label>
 
-                <span className="ml-1 font-mono text-xs font-semibold text-[var(--text-muted)] tabular-nums">
+                <span className="ml-1 font-mono text-[13px] font-semibold text-[var(--text-muted)] tabular-nums">
                   Bước {clampedStepIdx + 1} / {algoRun.steps.length}
                 </span>
               </div>
             </div>
 
             {/* Scrubber + Custom Input Collapsible Toggle */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-2">
-              <div className="flex min-w-[200px] flex-1 items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-2.5">
+              <div className="flex min-w-[200px] flex-1 items-center gap-3">
                 <input
                   type="range"
                   min={0}
@@ -832,9 +858,9 @@ export function CytoscapeVisualizer({
                     setStepIdx(Number(e.target.value));
                   }}
                   aria-label="Thanh trượt chọn bước thuật toán"
-                  className="h-1.5 flex-1 cursor-pointer accent-[var(--brand)]"
+                  className="h-2 flex-1 cursor-pointer accent-[var(--brand)]"
                 />
-                <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">
+                <span className="hidden text-[12px] text-[var(--text-muted)] sm:inline">
                   Phím <kbd>←</kbd> <kbd>→</kbd> để bước
                 </span>
               </div>
@@ -844,7 +870,7 @@ export function CytoscapeVisualizer({
                   type="button"
                   onClick={() => setCustomOpen((o) => !o)}
                   aria-expanded={customOpen}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-medium cursor-pointer transition-colors ${
                     activeCustomSlot
                       ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
                       : "border-[var(--border-strong)] bg-[var(--surface-alt)] text-[var(--text)] hover:border-[var(--brand)]"
@@ -853,7 +879,7 @@ export function CytoscapeVisualizer({
                   <SlidersHorizontal className="h-3.5 w-3.5" />
                   Nhập đồ thị tùy chỉnh (<code>n m</code>)
                   {activeCustomSlot && (
-                    <span className="rounded bg-[var(--brand)] px-1.5 py-0.2 font-mono text-[10px] text-[var(--brand-on)]">
+                    <span className="rounded bg-[var(--brand)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--brand-on)]">
                       n={activeCustomSlot.graph.n}, m={activeCustomSlot.graph.m}
                     </span>
                   )}
@@ -868,14 +894,14 @@ export function CytoscapeVisualizer({
 
             {/* Collapsible Custom Graph Moodle Input Panel */}
             {supportsCustomGraph(activeMode) && customOpen && modeCfg && (
-              <div className="rounded-md border border-[var(--border)] bg-[var(--surface-alt)] p-3">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
-                    <Sparkles className="h-3.5 w-3.5 text-[var(--brand)]" />
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface-alt)] p-4">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text)]">
+                    <Sparkles className="h-4 w-4 text-[var(--brand)]" />
                     Dán trực tiếp đề Moodle CT175: dòng đầu <code>n m</code>, theo sau <code>m</code> dòng{" "}
                     <code>{modeCfg.weighted ? "u v w" : "u v"}</code>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
                     {MODE_ALLOWS_DIR_OVERRIDE[activeMode] ? (
                       <label className="inline-flex items-center gap-1.5 text-[var(--text-muted)]">
                         <input
@@ -892,7 +918,7 @@ export function CytoscapeVisualizer({
                       </span>
                     )}
                     {modeCfg.hasStart && (
-                      <label className="inline-flex items-center gap-1 text-[var(--text-muted)]">
+                      <label className="inline-flex items-center gap-1.5 text-[var(--text-muted)]">
                         Đỉnh đầu <code>s</code>:
                         <input
                           type="number"
@@ -900,12 +926,12 @@ export function CytoscapeVisualizer({
                           max={24}
                           value={customStart}
                           onChange={(e) => setCustomStart(e.target.value)}
-                          className="h-7 w-14 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-1.5 font-mono text-xs text-[var(--text)]"
+                          className="h-8 w-16 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 font-mono text-[13px] text-[var(--text)]"
                         />
                       </label>
                     )}
                     {modeCfg.hasTarget && (
-                      <label className="inline-flex items-center gap-1 text-[var(--text-muted)]">
+                      <label className="inline-flex items-center gap-1.5 text-[var(--text-muted)]">
                         Đỉnh đích <code>t</code>:
                         <input
                           type="number"
@@ -913,14 +939,14 @@ export function CytoscapeVisualizer({
                           max={24}
                           value={customTarget}
                           onChange={(e) => setCustomTarget(e.target.value)}
-                          className="h-7 w-14 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-1.5 font-mono text-xs text-[var(--text)]"
+                          className="h-8 w-16 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 font-mono text-[13px] text-[var(--text)]"
                         />
                       </label>
                     )}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
                   <textarea
                     value={customDraft}
                     onChange={(e) => setCustomDraft(e.target.value)}
@@ -928,7 +954,7 @@ export function CytoscapeVisualizer({
                     spellCheck={false}
                     aria-label="Ô nhập đồ thị tùy chỉnh định dạng n m"
                     placeholder={modeCfg.weighted ? "4 5\n1 2 4\n1 3 5\n3 2 -4\n2 4 2\n3 4 6" : "5 6\n1 2\n1 3\n2 4\n3 4\n4 5\n2 5"}
-                    className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface)] p-2.5 font-mono text-xs leading-relaxed text-[var(--text)]"
+                    className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface)] p-3 font-mono text-[13.5px] leading-relaxed text-[var(--text)]"
                   />
                   <div className="flex flex-row gap-2 md:flex-col md:justify-start">
                     <button
@@ -951,13 +977,13 @@ export function CytoscapeVisualizer({
                 {customError && (
                   <p
                     role="alert"
-                    className="mt-2 mb-0 rounded border border-[color-mix(in_srgb,var(--err)_35%,var(--border))] bg-[var(--err-soft)] px-2.5 py-1.5 text-xs font-medium text-[var(--err)]"
+                    className="mt-2.5 mb-0 rounded border border-[color-mix(in_srgb,var(--err)_35%,var(--border))] bg-[var(--err-soft)] px-3 py-2 text-[13px] font-medium text-[var(--err)]"
                   >
                     {customError}
                   </p>
                 )}
                 {customWarnings.length > 0 && (
-                  <div className="mt-2 rounded border border-[color-mix(in_srgb,var(--warn)_35%,var(--border))] bg-[var(--warn-soft)] px-2.5 py-1.5 text-xs text-[var(--warn)]">
+                  <div className="mt-2.5 rounded border border-[color-mix(in_srgb,var(--warn)_35%,var(--border))] bg-[var(--warn-soft)] px-3 py-2 text-[13px] text-[var(--warn)]">
                     {customWarnings.map((w, idx) => (
                       <div key={idx}>{w}</div>
                     ))}
@@ -968,7 +994,7 @@ export function CytoscapeVisualizer({
           </div>
 
           {/* Main 2-Column Algorithm Stage */}
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(300px,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(380px,1fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(420px,1fr)]">
             {/* Left: Cytoscape Stage + Legend + Live Vietnamese Step Explanation */}
             <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
               <CytoscapeCanvas
@@ -980,6 +1006,8 @@ export function CytoscapeVisualizer({
                 graphKey={`${slotKey}-${activeCustomSlot ? `custom-${customApplyTick}` : "default"}`}
                 resolvedTheme={resolvedTheme}
                 cutOverlay={currentStep.cutOverlay}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={() => setIsFullscreen((f) => !f)}
                 stageHeaderLeft={
                   <span className="inline-flex items-center gap-2">
                     <span>
@@ -997,10 +1025,10 @@ export function CytoscapeVisualizer({
 
               {/* Live Vietnamese Step Explanation Banner */}
               <div
-                className="border-t border-[var(--border)] bg-[color-mix(in_srgb,var(--brand-soft)_55%,var(--surface))] px-4 py-3 text-[0.9rem] font-medium leading-relaxed text-[var(--text)]"
+                className="border-t border-[var(--border)] bg-[color-mix(in_srgb,var(--brand-soft)_55%,var(--surface))] px-4 py-3.5 text-[0.96rem] font-medium leading-relaxed text-[var(--text)]"
                 aria-live="polite"
               >
-                <span className="mr-2 inline-block rounded bg-[var(--brand)] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[var(--brand-on)]">
+                <span className="mr-2.5 inline-block rounded bg-[var(--brand)] px-2 py-0.5 font-mono text-[12px] font-bold text-[var(--brand-on)]">
                   B{clampedStepIdx + 1}
                 </span>
                 {currentStep.msg}
@@ -1008,21 +1036,21 @@ export function CytoscapeVisualizer({
             </div>
 
             {/* Right: C Variable State Cards + Highlighted C Pseudocode */}
-            <div className="flex flex-col gap-3">
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3.5">
-                <h4 className="mb-2.5 mt-0 text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+            <div className="flex flex-col gap-4">
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+                <h4 className="mb-3 mt-0 text-[13px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
                   Trạng thái biến C tại bước hiện tại
                 </h4>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2.5">
                   {currentStep.vars.map((v, idx) => (
                     <div
                       key={idx}
-                      className="flex flex-col gap-0.5 rounded-md border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-2"
+                      className="flex flex-col gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-alt)] px-3.5 py-2.5"
                     >
-                      <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                      <span className="text-[13px] font-semibold text-[var(--text-muted)]">
                         {v.name}
                       </span>
-                      <span className="break-words font-mono text-[0.82rem] font-medium text-[var(--text)]">
+                      <span className="break-words font-mono text-[14px] font-medium leading-snug text-[var(--text)]">
                         {v.val}
                       </span>
                     </div>
@@ -1030,24 +1058,27 @@ export function CytoscapeVisualizer({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3.5">
-                <h4 className="mb-2.5 mt-0 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
-                  <FileCode2 className="h-3.5 w-3.5" />
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+                <h4 className="mb-3 mt-0 flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+                  <FileCode2 className="h-4 w-4" />
                   Khung lệnh C đang thực thi
                 </h4>
-                <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--code-bg)] py-1.5 font-mono text-[0.77rem] leading-relaxed">
+                <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--code-bg)] py-2 font-mono text-[13.5px] leading-[1.7] [font-variant-ligatures:none]">
                   {algoRun.code.map((lineText, idx) => {
                     const isHl = idx + 1 === currentStep.line;
                     return (
                       <div
                         key={idx}
-                        className={`whitespace-pre px-3 py-0.5 transition-colors ${
+                        className={`flex items-baseline gap-3 whitespace-pre px-3.5 py-1 transition-colors ${
                           isHl
                             ? "border-l-[3px] border-[var(--brand)] bg-[var(--brand-soft)] font-semibold text-[var(--brand)]"
                             : "border-l-[3px] border-transparent text-[var(--text-muted)]"
                         }`}
                       >
-                        {lineText}
+                        <span className="w-5 shrink-0 select-none text-right text-[12px] opacity-50 tabular-nums">
+                          {idx + 1}
+                        </span>
+                        <span>{lineText}</span>
                       </div>
                     );
                   })}

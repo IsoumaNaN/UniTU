@@ -7,12 +7,15 @@ import {
   normalizeVfsPath,
   type TestCaseGradeResult,
 } from "../lib/wasiExec";
-import type {
-  CGradeResult,
-  CRunResult,
-  CRunnerPhase,
-  WorkerRequestMessage,
-  WorkerResponseMessage,
+import {
+  DEFAULT_COMPILE_MODE,
+  selectCompileInputs,
+  type CCompileMode,
+  type CGradeResult,
+  type CRunResult,
+  type CRunnerPhase,
+  type WorkerRequestMessage,
+  type WorkerResponseMessage,
 } from "../lib/cRunner";
 
 const CLANG_CDN_URL =
@@ -132,42 +135,47 @@ interface CompileOutcome {
   wasmBytes?: Uint8Array;
   diagnostics: string;
   compileTimeMs: number;
+  compileMode: CCompileMode;
+  compiledFiles: string[];
 }
 
 async function compileWorkspace(
   requestId: number,
   files: Record<string, string>,
+  compileMode: CCompileMode = DEFAULT_COMPILE_MODE,
+  entryFile?: string,
 ): Promise<CompileOutcome> {
   const runClang = await ensureRunClang(requestId);
 
-  const sourceTree: YoWaspTree = {};
-  const cSourceFiles: string[] = [];
-
-  for (const [rawName, content] of Object.entries(files)) {
-    const normalized = normalizeVfsPath(rawName);
-    if (!normalized) continue;
-    insertIntoTree(sourceTree, normalized.split("/"), content);
-    if (normalized.toLowerCase().endsWith(".c")) {
-      cSourceFiles.push(normalized);
-    }
-  }
-
-  cSourceFiles.sort((a, b) => {
-    if (a === "main.c") return -1;
-    if (b === "main.c") return 1;
-    return a.localeCompare(b);
-  });
+  const selection = selectCompileInputs(files, { compileMode, entryFile });
+  const { cSourceFiles, clangFiles } = selection;
 
   if (cSourceFiles.length === 0) {
     return {
       ok: false,
       diagnostics: "Không tìm thấy tệp mã nguồn .c nào (ví dụ: main.c) để biên dịch.",
       compileTimeMs: 0,
+      compileMode: selection.compileMode,
+      compiledFiles: [],
     };
   }
 
+  const sourceTree: YoWaspTree = {};
+  for (const [normalized, content] of Object.entries(clangFiles)) {
+    insertIntoTree(sourceTree, normalized.split("/"), content);
+  }
+
+  const compileLabel =
+    selection.compileMode === "all" && cSourceFiles.length > 1
+      ? `${cSourceFiles.length} tệp .c (${cSourceFiles.join(", ")})`
+      : cSourceFiles[0];
+
   if (compilerResourcesLoaded) {
-    postStatus(requestId, "compiling", "Đang biên dịch mã C (Clang C17 → WASM)...");
+    postStatus(
+      requestId,
+      "compiling",
+      `Đang biên dịch ${compileLabel} (Clang C17 → WASM)...`,
+    );
   } else {
     postStatus(
       requestId,
@@ -216,7 +224,11 @@ async function compileWorkspace(
       compilerResourcesLoaded = true;
       if (!announcedCompiling) {
         announcedCompiling = true;
-        postStatus(requestId, "compiling", "Đang biên dịch mã C (Clang C17 → WASM)...");
+        postStatus(
+          requestId,
+          "compiling",
+          `Đang biên dịch ${compileLabel} (Clang C17 → WASM)...`,
+        );
       }
       return;
     }
@@ -275,6 +287,8 @@ async function compileWorkspace(
           diagnostics ||
           "Biên dịch thất bại: không tạo được tệp thực thi main.wasm.",
         compileTimeMs,
+        compileMode: selection.compileMode,
+        compiledFiles: cSourceFiles,
       };
     }
 
@@ -283,6 +297,8 @@ async function compileWorkspace(
       wasmBytes: rawWasm,
       diagnostics,
       compileTimeMs,
+      compileMode: selection.compileMode,
+      compiledFiles: cSourceFiles,
     };
   } catch (err) {
     const isCompilerExit =
@@ -313,6 +329,8 @@ async function compileWorkspace(
       ok: false,
       diagnostics,
       compileTimeMs,
+      compileMode: selection.compileMode,
+      compiledFiles: cSourceFiles,
     };
   }
 }
@@ -366,14 +384,18 @@ async function handleRun(
   requestId: number,
   files: Record<string, string>,
   stdin: string,
+  compileMode: CCompileMode = DEFAULT_COMPILE_MODE,
+  entryFile?: string,
 ): Promise<void> {
-  const compile = await compileWorkspace(requestId, files);
+  const compile = await compileWorkspace(requestId, files, compileMode, entryFile);
   if (!compile.ok || !compile.wasmBytes) {
     const result: CRunResult = {
       ok: false,
       stage: "compile",
       diagnostics: compile.diagnostics,
       compileTimeMs: compile.compileTimeMs,
+      compileMode: compile.compileMode,
+      compiledFiles: compile.compiledFiles,
       exitCode: 1,
       stdout: "",
       stderr: "",
@@ -400,6 +422,8 @@ async function handleRun(
     stage: "run",
     diagnostics: compile.diagnostics,
     compileTimeMs: compile.compileTimeMs,
+    compileMode: compile.compileMode,
+    compiledFiles: compile.compiledFiles,
     exitCode: exec.exitCode,
     stdout: exec.stdout,
     stderr: exec.stderr,
@@ -419,14 +443,18 @@ async function handleGrade(
   requestId: number,
   files: Record<string, string>,
   testCases: LabTestCase[],
+  compileMode: CCompileMode = DEFAULT_COMPILE_MODE,
+  entryFile?: string,
 ): Promise<void> {
-  const compile = await compileWorkspace(requestId, files);
+  const compile = await compileWorkspace(requestId, files, compileMode, entryFile);
   if (!compile.ok || !compile.wasmBytes) {
     const result: CGradeResult = {
       ok: false,
       stage: "compile",
       diagnostics: compile.diagnostics,
       compileTimeMs: compile.compileTimeMs,
+      compileMode: compile.compileMode,
+      compiledFiles: compile.compiledFiles,
       results: [],
       passedCount: 0,
       totalCount: testCases.length,
@@ -465,6 +493,8 @@ async function handleGrade(
     stage: "grade",
     diagnostics: compile.diagnostics,
     compileTimeMs: compile.compileTimeMs,
+    compileMode: compile.compileMode,
+    compiledFiles: compile.compiledFiles,
     results,
     passedCount,
     totalCount: testCases.length,
@@ -479,9 +509,21 @@ workerScope.onmessage = (event: MessageEvent<WorkerRequestMessage>) => {
 
   const task =
     data.type === "run"
-      ? handleRun(data.requestId, data.files, data.stdin)
+      ? handleRun(
+          data.requestId,
+          data.files,
+          data.stdin,
+          data.compileMode,
+          data.entryFile,
+        )
       : data.type === "grade"
-        ? handleGrade(data.requestId, data.files, data.testCases)
+        ? handleGrade(
+            data.requestId,
+            data.files,
+            data.testCases,
+            data.compileMode,
+            data.entryFile,
+          )
         : Promise.resolve();
 
   task.catch((err) => {

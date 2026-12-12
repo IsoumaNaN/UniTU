@@ -101,7 +101,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="relative w-full md:w-72">
+          <div className="relative w-full md:w-80 lg:w-96">
             <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted" />
             <input
               type="search"
@@ -121,7 +121,7 @@ export function HomePage() {
               Không có học phần nào khớp từ khóa &ldquo;{searchQuery}&rdquo;.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {filteredReady.map((subj) => {
                 const progress = getSubjectSummary(subj.id, subj.stats.total);
                 const pct = progress.total
@@ -147,7 +147,7 @@ export function HomePage() {
                       style={{ backgroundColor: accent }}
                     />
 
-                    <div className="flex flex-1 flex-col gap-3 p-5">
+                    <div className="flex flex-1 flex-col gap-3.5 p-5 sm:p-6">
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className="rounded-[4px] border px-2 py-0.5 font-mono text-xs font-bold"
@@ -163,10 +163,10 @@ export function HomePage() {
                       </div>
 
                       <div>
-                        <h2 className="m-0 text-base font-bold tracking-tight group-hover:text-[var(--card-accent)]">
+                        <h2 className="m-0 text-[17px] font-bold tracking-tight group-hover:text-[var(--card-accent)]">
                           {subj.name}
                         </h2>
-                        <p className="mt-1.5 mb-0 line-clamp-3 text-xs leading-relaxed text-muted">
+                        <p className="mt-1.5 mb-0 line-clamp-3 text-[13px] leading-relaxed text-muted">
                           {subj.description}
                         </p>
                       </div>

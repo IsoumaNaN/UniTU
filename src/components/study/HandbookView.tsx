@@ -230,10 +230,10 @@ export function HandbookView({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-[1440px] space-y-5">
       {/* Search + ARIA Tablist */}
       <div className="space-y-3">
-        <div className="relative max-w-md">
+        <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted" />
           <input
             type="search"
@@ -479,9 +479,9 @@ export function HandbookView({
                   {items.map((it, i) => (
                     <div
                       key={i}
-                      className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-4"
+                      className="grid grid-cols-1 gap-1.5 py-3 sm:grid-cols-[240px_minmax(0,1fr)] sm:gap-5 lg:grid-cols-[280px_minmax(0,1fr)]"
                     >
-                      <dt className="font-mono text-xs font-semibold text-brand">
+                      <dt className="font-mono text-[13px] font-semibold text-brand">
                         <MarkdownMath content={it.key} mode="inline" />
                       </dt>
                       <dd className="m-0 text-sm leading-relaxed">
@@ -523,7 +523,7 @@ export function HandbookView({
           active={activeTab === "diagrams"}
           onBeforeMatch={() => setActiveTab("diagrams")}
         >
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             {diagramList
               .filter((d) => matches(d.id, d.title, d.caption))
               .map((d) => (

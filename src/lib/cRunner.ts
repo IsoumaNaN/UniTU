@@ -1,7 +1,131 @@
 import type { LabTestCase } from "../types/study";
-import type { TestCaseGradeResult } from "./wasiExec";
+import { normalizeVfsPath, type TestCaseGradeResult } from "./wasiExec";
 
 export type CRunnerPhase = "loading-compiler" | "compiling" | "running";
+
+export type CCompileMode = "active" | "all";
+
+export const DEFAULT_COMPILE_MODE: CCompileMode = "active";
+
+export interface CompileSelection {
+  compileMode: CCompileMode;
+  entryFile: string | null;
+  /** `.c` source files passed on the Clang command line. */
+  cSourceFiles: string[];
+  /** `.h` header files available to Clang `#include`. */
+  headerFiles: string[];
+  /** Exact normalized file map mounted into Clang's source tree (selected `.c` + all `.h`). */
+  clangFiles: Record<string, string>;
+}
+
+function sortCSourceNames(names: string[]): string[] {
+  return [...names].sort((a, b) => {
+    if (a === "main.c") return -1;
+    if (b === "main.c") return 1;
+    return a.localeCompare(b);
+  });
+}
+
+/**
+ * Resolve the active `.c` entry file from a workspace file map.
+ * Priority:
+ * 1. `preferredEntry` if it normalizes to an existing `.c` file in `files`.
+ * 2. `fallbackEntry` (e.g. last active `.c` file) if it normalizes to an existing `.c` file.
+ * 3. `"main.c"` if present.
+ * 4. First `.c` file in sorted order, or `null` if no `.c` file exists.
+ */
+export function resolveEntryCFile(
+  files: Record<string, string>,
+  preferredEntry?: string | null,
+  fallbackEntry?: string | null,
+): string | null {
+  const cFiles: string[] = [];
+  const cSet = new Set<string>();
+
+  for (const rawName of Object.keys(files)) {
+    const normalized = normalizeVfsPath(rawName);
+    if (!normalized) continue;
+    if (normalized.toLowerCase().endsWith(".c") && !cSet.has(normalized)) {
+      cSet.add(normalized);
+      cFiles.push(normalized);
+    }
+  }
+
+  if (cFiles.length === 0) return null;
+
+  for (const candidate of [preferredEntry, fallbackEntry]) {
+    if (!candidate) continue;
+    const norm = normalizeVfsPath(candidate);
+    if (norm && norm.toLowerCase().endsWith(".c") && cSet.has(norm)) {
+      return norm;
+    }
+  }
+
+  if (cSet.has("main.c")) {
+    return "main.c";
+  }
+
+  return sortCSourceNames(cFiles)[0] ?? null;
+}
+
+/**
+ * Select which `.c` source files and `.h` header files are sent to Clang.
+ * - `"active"` (default): compiles ONLY the resolved active `.c` entry file plus all `.h` headers,
+ *   ignoring sibling `.c` files so multiple standalone programs (`main.c`, `main2.c`, ...) never
+ *   collide on duplicate symbols.
+ * - `"all"`: compiles and links all `.c` files in the workspace together alongside all `.h` headers.
+ */
+export function selectCompileInputs(
+  files: Record<string, string>,
+  options: { compileMode?: CCompileMode; entryFile?: string | null } = {},
+): CompileSelection {
+  const compileMode: CCompileMode = options.compileMode ?? DEFAULT_COMPILE_MODE;
+  const normalizedFiles: Record<string, string> = {};
+  const allCFiles: string[] = [];
+  const headerFiles: string[] = [];
+
+  for (const [rawName, content] of Object.entries(files)) {
+    const normalized = normalizeVfsPath(rawName);
+    if (!normalized) continue;
+    normalizedFiles[normalized] = content;
+  }
+
+  for (const name of Object.keys(normalizedFiles)) {
+    const lower = name.toLowerCase();
+    if (lower.endsWith(".c")) {
+      allCFiles.push(name);
+    } else if (lower.endsWith(".h")) {
+      headerFiles.push(name);
+    }
+  }
+
+  const sortedCFiles = sortCSourceNames(allCFiles);
+  headerFiles.sort((a, b) => a.localeCompare(b));
+
+  const resolvedEntry = resolveEntryCFile(normalizedFiles, options.entryFile);
+  const cSourceFiles =
+    compileMode === "all"
+      ? sortedCFiles
+      : resolvedEntry
+        ? [resolvedEntry]
+        : [];
+
+  const clangFiles: Record<string, string> = {};
+  for (const cFile of cSourceFiles) {
+    clangFiles[cFile] = normalizedFiles[cFile];
+  }
+  for (const hFile of headerFiles) {
+    clangFiles[hFile] = normalizedFiles[hFile];
+  }
+
+  return {
+    compileMode,
+    entryFile: resolvedEntry,
+    cSourceFiles,
+    headerFiles,
+    clangFiles,
+  };
+}
 
 export interface CRunnerStatusEvent {
   phase: CRunnerPhase;
@@ -24,6 +148,8 @@ export interface CRunResult {
   modifiedFiles: string[];
   changedFiles: string[];
   durationMs: number;
+  compileMode?: CCompileMode;
+  compiledFiles?: string[];
   runtimeError?: string;
   timedOut?: boolean;
   cancelled?: boolean;
@@ -35,6 +161,8 @@ export interface CGradeResult {
   stage: "compile" | "grade";
   diagnostics: string;
   compileTimeMs: number;
+  compileMode?: CCompileMode;
+  compiledFiles?: string[];
   results: TestCaseGradeResult[];
   passedCount: number;
   totalCount: number;
@@ -43,21 +171,28 @@ export interface CGradeResult {
   error?: string;
 }
 
-export interface WorkerRunRequest {
+export interface CRunRequest {
   type: "run";
   requestId: number;
   files: Record<string, string>;
   stdin: string;
+  compileMode?: CCompileMode;
+  entryFile?: string;
 }
 
-export interface WorkerGradeRequest {
+export interface CGradeRequest {
   type: "grade";
   requestId: number;
   files: Record<string, string>;
   testCases: LabTestCase[];
+  compileMode?: CCompileMode;
+  entryFile?: string;
 }
 
-export type WorkerRequestMessage = WorkerRunRequest | WorkerGradeRequest;
+export type WorkerRunRequest = CRunRequest;
+export type WorkerGradeRequest = CGradeRequest;
+
+export type WorkerRequestMessage = CRunRequest | CGradeRequest;
 
 export interface WorkerStatusMessage {
   type: "status";
@@ -100,6 +235,10 @@ export interface CRunnerOptions {
   compilerLoadTimeoutMs?: number;
   /** Compilation timeout in milliseconds (default: 30000ms). */
   compileTimeoutMs?: number;
+  /** Compilation mode: `"active"` (default, single active `.c` + `.h`) or `"all"` (link all `.c` + `.h`). */
+  compileMode?: CCompileMode;
+  /** Preferred entry `.c` file when `compileMode` is `"active"`. */
+  entryFile?: string;
   onStatus?: (event: CRunnerStatusEvent) => void;
 }
 
@@ -458,11 +597,15 @@ export class CRunnerClient {
 
       try {
         const worker = this.ensureWorker();
-        const payload: WorkerRunRequest = {
+        const compileMode: CCompileMode = options.compileMode ?? DEFAULT_COMPILE_MODE;
+        const entryFile = resolveEntryCFile(files, options.entryFile) ?? options.entryFile;
+        const payload: CRunRequest = {
           type: "run",
           requestId,
           files,
           stdin,
+          compileMode,
+          entryFile,
         };
         worker.postMessage(payload);
       } catch (err) {
@@ -517,11 +660,15 @@ export class CRunnerClient {
 
       try {
         const worker = this.ensureWorker();
-        const payload: WorkerGradeRequest = {
+        const compileMode: CCompileMode = options.compileMode ?? DEFAULT_COMPILE_MODE;
+        const entryFile = resolveEntryCFile(files, options.entryFile) ?? options.entryFile;
+        const payload: CGradeRequest = {
           type: "grade",
           requestId,
           files,
           testCases,
+          compileMode,
+          entryFile,
         };
         worker.postMessage(payload);
       } catch (err) {

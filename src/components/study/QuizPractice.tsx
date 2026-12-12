@@ -212,7 +212,7 @@ export function QuizPractice({
   const codeLang = detectCodeLanguage(undefined, subjectId);
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-[1440px] space-y-5">
       {/* Toolbar */}
       <section className="card flex flex-wrap items-end justify-between gap-3 p-4">
         <div className="flex flex-wrap items-end gap-3">
@@ -323,7 +323,7 @@ export function QuizPractice({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_270px]">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_310px] xl:grid-cols-[minmax(0,1fr)_330px]">
           {/* Active Question Card */}
           {(() => {
             const rec = getMcqRecord(subjectId, currentQ.id);
@@ -335,7 +335,7 @@ export function QuizPractice({
             const explainText = currentQ.explain || currentQ.note;
 
             return (
-              <article className="card space-y-4 p-5 sm:p-6">
+              <article className="card space-y-5 p-6 sm:p-7">
                 {/* Meta Header */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -423,7 +423,7 @@ export function QuizPractice({
                 )}
 
                 {/* Question Text */}
-                <div className="study-prose text-base font-semibold leading-relaxed">
+                <div className="study-prose text-[17px] font-semibold leading-relaxed sm:text-lg">
                   <MarkdownMath content={currentQ.q} mode="inline" />
                 </div>
 
@@ -466,7 +466,7 @@ export function QuizPractice({
                         type="button"
                         disabled={isAnswered}
                         onClick={() => handleChoose(idx)}
-                        className={`flex w-full cursor-pointer items-start gap-3 rounded-[8px] border p-3.5 text-left transition-colors disabled:cursor-default ${styleClass}`}
+                        className={`flex w-full cursor-pointer items-start gap-3 rounded-[8px] border p-4 text-left transition-colors disabled:cursor-default ${styleClass}`}
                       >
                         <span
                           className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] border font-mono text-xs font-bold ${
@@ -479,9 +479,9 @@ export function QuizPractice({
                         >
                           {LETTERS[idx] ?? idx + 1}
                         </span>
-                        <span className="min-w-0 flex-1 text-sm leading-relaxed">
+                        <span className="min-w-0 flex-1 text-[15px] leading-relaxed">
                           {isMultiline ? (
-                            <pre className="m-0 overflow-x-auto whitespace-pre-wrap font-mono text-xs leading-relaxed">
+                            <pre className="m-0 overflow-x-auto whitespace-pre-wrap font-mono text-[13px] leading-relaxed">
                               {opt}
                             </pre>
                           ) : (
@@ -566,7 +566,7 @@ export function QuizPractice({
           })()}
 
           {/* Question Palette Sidebar */}
-          <aside className="card space-y-3 p-4">
+          <aside className="card space-y-3.5 p-4 lg:sticky lg:top-[108px]">
             <div className="flex items-center justify-between">
               <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">
                 Bản đồ câu hỏi ({activeList.length})
@@ -582,7 +582,7 @@ export function QuizPractice({
 
             {paletteOpen && (
               <>
-                <div className="grid max-h-[360px] grid-cols-6 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-8 lg:grid-cols-5">
+                <div className="grid max-h-[460px] grid-cols-6 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-8 lg:grid-cols-6">
                   {activeList.map((q, idx) => {
                     const r = getMcqRecord(subjectId, q.id);
                     const isCurrent = idx === safeIdx;

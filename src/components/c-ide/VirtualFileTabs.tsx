@@ -3,21 +3,39 @@ import {
   Download,
   FileCode2,
   FileText,
+  Play,
   Plus,
   Sparkles,
   Upload,
   X,
 } from "lucide-react";
+import type { CCompileMode } from "@/lib/cRunner";
 
 export interface VirtualFileTabsProps {
   files: Record<string, string>;
   activeFile: string;
+  entryFile?: string | null;
+  compileMode?: CCompileMode;
   highlightedFiles: Record<string, "created" | "modified">;
   onSelectFile: (filename: string) => void;
   onAddFile: (filename: string, initialContent?: string) => string | null;
   onDeleteFile: (filename: string) => void;
   onUploadFiles: (uploaded: Record<string, string>) => void;
   onDownloadActiveFile: () => void;
+}
+
+const NO_LIGATURES_STYLE = {
+  fontVariantLigatures: "none",
+  fontFeatureSettings: '"liga" 0, "calt" 0',
+} as const;
+
+function suggestNextFileName(files: Record<string, string>): string {
+  if (files["dt1.txt"] === undefined) return "dt1.txt";
+  for (let i = 2; i <= 99; i++) {
+    const candidate = `main${i}.c`;
+    if (files[candidate] === undefined) return candidate;
+  }
+  return "bai_moi.c";
 }
 
 function isCodeFile(name: string): boolean {
@@ -39,6 +57,8 @@ function sortWorkspaceFiles(names: string[]): string[] {
 export function VirtualFileTabs({
   files,
   activeFile,
+  entryFile,
+  compileMode = "active",
   highlightedFiles,
   onSelectFile,
   onAddFile,
@@ -56,13 +76,13 @@ export function VirtualFileTabs({
   const handleOpenAdd = () => {
     setAdding(true);
     setAddError(null);
-    setNewFileName(files["dt1.txt"] === undefined ? "dt1.txt" : "input.txt");
+    setNewFileName(suggestNextFileName(files));
   };
 
   const handleSubmitAdd = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = newFileName.trim();
-    const err = onAddFile(trimmed, "");
+    const err = onAddFile(trimmed);
     if (err) {
       setAddError(err);
       return;
@@ -104,6 +124,10 @@ export function VirtualFileTabs({
             const isActive = name === activeFile;
             const highlightKind = highlightedFiles[name];
             const isMain = name === "main.c";
+            const isCSource = name.toLowerCase().endsWith(".c");
+            const isEntryFile =
+              compileMode === "active" && isCSource && entryFile === name;
+            const isLinkedAllC = compileMode === "all" && isCSource;
 
             return (
               <div
@@ -119,7 +143,8 @@ export function VirtualFileTabs({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onSelectFile(name)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[0.78rem] cursor-pointer"
+                  style={NO_LIGATURES_STYLE}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[0.82rem] cursor-pointer"
                 >
                   {isCodeFile(name) ? (
                     <FileCode2 className="h-3.5 w-3.5 shrink-0 text-brand" />
@@ -127,6 +152,23 @@ export function VirtualFileTabs({
                     <FileText className="h-3.5 w-3.5 shrink-0 text-muted" />
                   )}
                   <span>{name}</span>
+                  {isEntryFile && (
+                    <span
+                      className="inline-flex items-center gap-0.5 rounded border border-brand/30 bg-brand-soft px-1.5 py-0.5 font-sans text-[0.64rem] font-semibold leading-none text-brand"
+                      title={`Tệp nguồn .c đầu vào sẽ được biên dịch khi bấm Chạy (${name})`}
+                    >
+                      <Play className="h-2.5 w-2.5 fill-current" />
+                      Entry
+                    </span>
+                  )}
+                  {isLinkedAllC && (
+                    <span
+                      className="inline-flex items-center rounded border border-border-strong bg-surface-alt px-1.5 py-0.5 font-sans text-[0.64rem] font-medium leading-none text-muted"
+                      title={`Biên dịch & liên kết cùng tất cả tệp .c (${name})`}
+                    >
+                      Gộp
+                    </span>
+                  )}
                   {highlightKind && (
                     <span
                       className={`inline-flex items-center gap-0.5 rounded px-1 py-0.25 text-[0.64rem] font-sans font-semibold leading-tight ${
@@ -220,18 +262,22 @@ export function VirtualFileTabs({
             type="text"
             autoFocus
             value={newFileName}
+            onFocus={(e) => e.currentTarget.select()}
             onChange={(e) => {
               setNewFileName(e.target.value);
               setAddError(null);
             }}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
                 setAdding(false);
                 setAddError(null);
               }
             }}
-            placeholder="vd: dt1.txt, graph.h, helper.c"
-            className="min-w-[170px] flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-bg px-2.5 py-1 font-mono text-xs text-ink"
+            placeholder="vd: main2.c, dt1.txt, graph.h"
+            style={NO_LIGATURES_STYLE}
+            className="min-w-[190px] flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-bg px-2.5 py-1 font-mono text-xs text-ink"
           />
           <button type="submit" className="btn btn-sm btn-brand">
             Tạo tệp

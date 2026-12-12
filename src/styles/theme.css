@@ -9,6 +9,33 @@
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+/* Crisp Unicode arrows & math operator fallback (Inter / Be Vietnam Pro subsets omit U+2190, U+2192, U+2194, U+21D2, U+21D4) */
+@font-face {
+  font-family: "UniTU Arrows";
+  src:
+    local("Arial"),
+    local("Helvetica Neue"),
+    local("Liberation Sans"),
+    local("DejaVu Sans"),
+    local("Segoe UI Symbol");
+  font-weight: 100 599;
+  font-style: normal;
+  unicode-range: U+2190-21FF, U+2200-22FF;
+}
+
+@font-face {
+  font-family: "UniTU Arrows";
+  src:
+    local("Arial Bold"),
+    local("Helvetica Neue Bold"),
+    local("Liberation Sans Bold"),
+    local("DejaVu Sans Bold"),
+    local("Segoe UI Symbol");
+  font-weight: 600 900;
+  font-style: normal;
+  unicode-range: U+2190-21FF, U+2200-22FF;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -118,14 +145,14 @@
   --svg-muted: var(--text-muted);
   --svg-text: var(--text);
 
-  /* Typography using bundled @fontsource faces */
-  --font-sans-stack: "Inter", "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono-stack: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  /* Typography using bundled @fontsource faces + crisp arrow/math fallbacks */
+  --font-sans-stack: "Inter", "Be Vietnam Pro", "UniTU Arrows", "Segoe UI Symbol", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "KaTeX_Main", sans-serif;
+  --font-mono-stack: "JetBrains Mono", "UniTU Arrows", ui-monospace, SFMono-Regular, Consolas, "Segoe UI Symbol", "KaTeX_Main", monospace;
   --font-sans: var(--font-sans-stack);
   --font-mono: var(--font-mono-stack);
 
   --q-font-size: 1rem;
-  --measure: 68ch;
+  --measure: 78ch;
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -365,8 +392,17 @@
 /* ==================== SHARED COMPONENT CLASSES ==================== */
 @layer components {
   .container-academic {
-    width: min(1180px, 100% - 2rem);
+    width: 100%;
+    max-width: 1760px;
     margin-inline: auto;
+    padding-inline: clamp(1rem, 2vw, 2rem);
+  }
+
+  .container-fluid {
+    width: 100%;
+    max-width: none;
+    margin-inline: auto;
+    padding-inline: clamp(0.75rem, 1.5vw, 1.5rem);
   }
 
   .card {
@@ -496,12 +532,12 @@
   .study-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
   }
   .study-table caption {
-    padding: 0.6rem 0.85rem;
+    padding: 0.65rem 0.95rem;
     text-align: left;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-weight: 600;
     color: var(--text-muted);
     background: var(--surface-alt);
@@ -509,7 +545,7 @@
   }
   .study-table th,
   .study-table td {
-    padding: 0.6rem 0.85rem;
+    padding: 0.65rem 0.95rem;
     border-bottom: 1px solid var(--border);
     text-align: left;
     vertical-align: top;
@@ -602,26 +638,31 @@
 
   /* SVG Diagram container */
   .diagram-box {
+    width: 100%;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface);
     overflow: hidden;
   }
+  .diagram-stage-wrap {
+    width: 100%;
+  }
   .diagram-stage-wrap svg {
     display: block;
     width: 100%;
-    height: auto;
     max-width: 100%;
+    height: auto;
   }
 
   /* Shiki code blocks */
   .shiki-wrap pre.shiki {
     margin: 0;
-    padding: 0.9rem 1rem;
+    padding: 1rem 1.15rem;
     overflow-x: auto;
     font-family: var(--font-mono);
-    font-size: 0.84rem;
-    line-height: 1.6;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    font-variant-ligatures: none;
     background: var(--code-bg) !important;
   }
 

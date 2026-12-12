@@ -141,9 +141,9 @@ export function LabsWorkspace({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto w-full max-w-[1440px] space-y-5">
       {/* Lab Session Strip */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {labs.map((lab) => {
           const isActive = lab.id === activeLab.id;
           const done = isQaMastered(subjectId, lab.id);
@@ -198,7 +198,7 @@ export function LabsWorkspace({
             <h2 className="m-0 text-lg font-bold tracking-tight sm:text-xl">
               {activeLab.title}
             </h2>
-            <p className="m-0 max-w-3xl text-sm text-muted">
+            <p className="m-0 max-w-5xl text-sm leading-relaxed text-muted">
               <MarkdownMath content={activeLab.summary} mode="inline" />
             </p>
           </div>
@@ -268,7 +268,7 @@ export function LabsWorkspace({
           const testCount = ex.testCases?.length ?? 0;
 
           return (
-            <article key={ex.id} className="card space-y-3.5">
+            <article key={ex.id} className="card space-y-4 p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   <button
@@ -311,16 +311,16 @@ export function LabsWorkspace({
                 )}
               </div>
 
-              <div className="study-prose text-sm">
+              <div className="study-prose text-[15px] leading-relaxed">
                 <MarkdownMath content={ex.spec} mode="inline" />
               </div>
 
               {ex.sampleIO && (
-                <div className="rounded-[6px] border border-border bg-surface-alt p-3">
-                  <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-muted">
+                <div className="rounded-[6px] border border-border bg-surface-alt p-3.5">
+                  <div className="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-muted">
                     Ví dụ Input / Output
                   </div>
-                  <pre className="m-0 overflow-x-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink">
+                  <pre className="m-0 overflow-x-auto whitespace-pre-wrap font-mono text-[13px] leading-relaxed text-ink">
                     {ex.sampleIO}
                   </pre>
                 </div>

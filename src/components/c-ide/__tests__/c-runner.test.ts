@@ -11,8 +11,16 @@ import {
   normalizeOutput,
   normalizeVfsPath,
 } from "@/lib/wasiExec";
-import { CRunnerClient, type WorkerResponseMessage } from "@/lib/cRunner";
-import { CPlayground } from "../CPlayground";
+import {
+  CRunnerClient,
+  resolveEntryCFile,
+  selectCompileInputs,
+  type CGradeRequest,
+  type CRunRequest,
+  type WorkerRequestMessage,
+  type WorkerResponseMessage,
+} from "@/lib/cRunner";
+import { CPlayground, NEW_C_FILE_SKELETON } from "../CPlayground";
 import { C_PLAYGROUND_SAMPLES } from "../samples";
 
 // ============================================================================
@@ -789,5 +797,238 @@ describe("CPlayground prompt banner sync", () => {
     expect(screen.getByText("Bài lab b1-5: Đọc dt1.txt")).toBeTruthy();
     expect(screen.getByText("Mô tả riêng của bài thực hành b1-5.")).toBeTruthy();
     expect(screen.getByText("3 test tự chấm")).toBeTruthy();
+  });
+});
+
+describe("selectCompileInputs & resolveEntryCFile (compileMode active vs all)", () => {
+  const multiFileWorkspace: Record<string, string> = {
+    "main.c": "int main(void) { return 0; }\n",
+    "main2.c": '#include "graph.h"\nint main(void) { return MAX_N; }\n',
+    "graph.h": "#define MAX_N 100\n",
+    "utils/helper.h": "static inline int add1(int x) { return x + 1; }\n",
+    "dt1.txt": "4 3\n1 2\n2 3\n3 4\n",
+  };
+
+  it('defaults to compileMode "active" and compiles ONLY main2.c + .h headers (ignoring main.c)', () => {
+    const selection = selectCompileInputs(multiFileWorkspace, {
+      entryFile: "main2.c",
+    });
+
+    expect(selection.compileMode).toBe("active");
+    expect(selection.entryFile).toBe("main2.c");
+    expect(selection.cSourceFiles).toEqual(["main2.c"]);
+    expect(selection.headerFiles).toEqual(["graph.h", "utils/helper.h"]);
+    expect(Object.keys(selection.clangFiles).sort()).toEqual([
+      "graph.h",
+      "main2.c",
+      "utils/helper.h",
+    ]);
+    expect(selection.clangFiles["main.c"]).toBeUndefined();
+    expect(selection.clangFiles["dt1.txt"]).toBeUndefined();
+  });
+
+  it('links ALL .c files plus .h headers when compileMode is "all"', () => {
+    const selection = selectCompileInputs(multiFileWorkspace, {
+      compileMode: "all",
+      entryFile: "main2.c",
+    });
+
+    expect(selection.compileMode).toBe("all");
+    expect(selection.entryFile).toBe("main2.c");
+    expect(selection.cSourceFiles).toEqual(["main.c", "main2.c"]);
+    expect(selection.headerFiles).toEqual(["graph.h", "utils/helper.h"]);
+    expect(Object.keys(selection.clangFiles).sort()).toEqual([
+      "graph.h",
+      "main.c",
+      "main2.c",
+      "utils/helper.h",
+    ]);
+    expect(selection.clangFiles["dt1.txt"]).toBeUndefined();
+  });
+
+  it("falls back to last active .c file or main.c when viewing .txt/.h files", () => {
+    expect(resolveEntryCFile(multiFileWorkspace, "dt1.txt", "main2.c")).toBe("main2.c");
+    expect(resolveEntryCFile(multiFileWorkspace, "graph.h", null)).toBe("main.c");
+
+    const fromDataFile = selectCompileInputs(multiFileWorkspace, {
+      compileMode: "active",
+      entryFile: "dt1.txt",
+    });
+    expect(fromDataFile.entryFile).toBe("main.c");
+    expect(fromDataFile.cSourceFiles).toEqual(["main.c"]);
+    expect(fromDataFile.clangFiles["main2.c"]).toBeUndefined();
+
+    const noMainWorkspace = {
+      "bai2.c": "int main(void) { return 0; }\n",
+      "dt1.txt": "1 0\n",
+    };
+    const fallbackSel = selectCompileInputs(noMainWorkspace, {
+      compileMode: "active",
+      entryFile: "dt1.txt",
+    });
+    expect(fallbackSel.entryFile).toBe("bai2.c");
+    expect(fallbackSel.cSourceFiles).toEqual(["bai2.c"]);
+
+    const noCWorkspace = { "dt1.txt": "1 0\n", "graph.h": "#define X 1\n" };
+    const emptySel = selectCompileInputs(noCWorkspace, { compileMode: "active" });
+    expect(emptySel.entryFile).toBeNull();
+    expect(emptySel.cSourceFiles).toEqual([]);
+  });
+});
+
+describe("CRunnerClient compileMode & entryFile payloads", () => {
+  const originalWorker = globalThis.Worker;
+
+  afterEach(() => {
+    globalThis.Worker = originalWorker;
+  });
+
+  it("sends compileMode and entryFile in CRunRequest and CGradeRequest", async () => {
+    const sentMessages: WorkerRequestMessage[] = [];
+
+    class CapturingWorker {
+      onmessage: ((e: MessageEvent<WorkerResponseMessage>) => void) | null = null;
+      onerror: ((e: ErrorEvent) => void) | null = null;
+      onmessageerror: (() => void) | null = null;
+
+      postMessage(msg: WorkerRequestMessage) {
+        sentMessages.push(msg);
+        if (msg.type === "run") {
+          const response: WorkerResponseMessage = {
+            type: "run-result",
+            requestId: msg.requestId,
+            result: {
+              ok: true,
+              stage: "run",
+              diagnostics: "",
+              compileTimeMs: 10,
+              compileMode: msg.compileMode,
+              compiledFiles: msg.entryFile ? [msg.entryFile] : [],
+              exitCode: 0,
+              stdout: "ok",
+              stderr: "",
+              updatedFiles: {},
+              createdFiles: [],
+              modifiedFiles: [],
+              changedFiles: [],
+              durationMs: 1,
+            },
+          };
+          this.onmessage?.({
+            data: response,
+          } as MessageEvent<WorkerResponseMessage>);
+        } else if (msg.type === "grade") {
+          const response: WorkerResponseMessage = {
+            type: "grade-result",
+            requestId: msg.requestId,
+            result: {
+              ok: true,
+              stage: "grade",
+              diagnostics: "",
+              compileTimeMs: 10,
+              compileMode: msg.compileMode,
+              compiledFiles: ["main.c", "main2.c"],
+              results: [],
+              passedCount: 0,
+              totalCount: 0,
+            },
+          };
+          this.onmessage?.({
+            data: response,
+          } as MessageEvent<WorkerResponseMessage>);
+        }
+      }
+
+      terminate() {
+        // noop
+      }
+    }
+
+    globalThis.Worker = CapturingWorker as unknown as typeof Worker;
+
+    const client = new CRunnerClient();
+    const files = {
+      "main.c": "int main(void) { return 0; }\n",
+      "main2.c": "int main(void) { return 0; }\n",
+      "graph.h": "#define N 10\n",
+    };
+
+    // 1. Default run -> compileMode: "active", entryFile: "main.c"
+    await client.run(files, "");
+    const firstReq = sentMessages[0] as CRunRequest;
+    expect(firstReq.compileMode).toBe("active");
+    expect(firstReq.entryFile).toBe("main.c");
+
+    // 2. Explicit active run on main2.c
+    await client.run(files, "", { compileMode: "active", entryFile: "main2.c" });
+    const secondReq = sentMessages[1] as CRunRequest;
+    expect(secondReq.compileMode).toBe("active");
+    expect(secondReq.entryFile).toBe("main2.c");
+
+    // 3. Explicit all-files grade request
+    await client.grade(files, [], { compileMode: "all", entryFile: "main2.c" });
+    const thirdReq = sentMessages[2] as CGradeRequest;
+    expect(thirdReq.compileMode).toBe("all");
+    expect(thirdReq.entryFile).toBe("main2.c");
+
+    client.dispose();
+  });
+});
+
+describe("CPlayground multi-file UX, C skeleton & fullscreen toggle", () => {
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+  });
+
+  it("prefills runnable C skeleton for new .c files, tracks last active .c entry, toggles compileMode, and supports fullscreen with Esc exit", () => {
+    const { container } = render(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(CPlayground, {
+          storageId: "test-multi-c-ux",
+        }),
+      ),
+    );
+
+    // Default compileMode is "active" ("Chỉ file đang mở") and Run button shows main.c
+    const activeModeBtn = screen.getByRole("button", { name: "Chỉ file đang mở" });
+    const allModeBtn = screen.getByRole("button", { name: "Gộp tất cả .c" });
+    expect(activeModeBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(allModeBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: /Chạy main\.c/i })).toBeTruthy();
+
+    // Create a new C file "main2.c" via "+ File"
+    fireEvent.click(screen.getByRole("button", { name: /^File$/i }));
+    const fileInput = screen.getByLabelText("Tên tệp mới:") as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { value: "main2.c" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tạo tệp" }));
+
+    // Run button now reflects main2.c and CodeMirror editor contains the runnable C skeleton
+    expect(screen.getByRole("button", { name: /Chạy main2\.c/i })).toBeTruthy();
+    const editorHost = screen.getByLabelText("Trình soạn thảo mã nguồn main2.c");
+    expect(editorHost.textContent).toContain("#include <stdio.h>");
+    expect(editorHost.textContent).toContain("int main(void)");
+    expect(NEW_C_FILE_SKELETON).toContain("return 0;");
+
+    // Switching to dt1.txt keeps main2.c as the entry file on the Run button
+    fireEvent.click(screen.getByRole("tab", { name: /dt1\.txt/i }));
+    expect(screen.getByRole("button", { name: /Chạy main2\.c/i })).toBeTruthy();
+
+    // Switching to "Gộp tất cả .c" updates Run button to reflect both .c files
+    fireEvent.click(allModeBtn);
+    expect(allModeBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /Chạy tất cả \(2 \.c\)/i })).toBeTruthy();
+
+    // Fullscreen toggle activates overlay and Esc exits back to normal mode
+    const rootWrapper = container.querySelector("[data-fullscreen]") as HTMLElement;
+    expect(rootWrapper.dataset.fullscreen).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: /Toàn màn hình/i }));
+    expect(rootWrapper.dataset.fullscreen).toBe("true");
+    expect(rootWrapper.className).toContain("fixed inset-0 z-50");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(rootWrapper.dataset.fullscreen).toBe("false");
   });
 });

@@ -22,6 +22,8 @@ import {
   FileOutput,
   FlaskConical,
   Loader2,
+  Maximize2,
+  Minimize2,
   Play,
   RotateCcw,
   Square,
@@ -33,8 +35,11 @@ import type { LabTestCase } from "@/types/study";
 import { useTheme } from "@/store/themeStore";
 import {
   cancelCRun,
+  DEFAULT_COMPILE_MODE,
   gradeCProgram,
+  resolveEntryCFile,
   runCProgram,
+  type CCompileMode,
   type CGradeResult,
   type CRunResult,
   type CRunnerStatusEvent,
@@ -58,29 +63,50 @@ interface PersistedWorkspace {
   files: Record<string, string>;
   stdin: string;
   activeFile: string;
+  lastActiveCFile?: string;
+  compileMode?: CCompileMode;
 }
 
 type ConsoleTab = "output" | "tests";
 
 const STORAGE_PREFIX = "unitu_c_ide_v1:";
 
+export const NEW_C_FILE_SKELETON =
+  "#include <stdio.h>\n\nint main(void) {\n    \n    return 0;\n}\n";
+
+const NO_LIGATURES_STYLE: React.CSSProperties = {
+  fontVariantLigatures: "none",
+  fontFeatureSettings: '"liga" 0, "calt" 0',
+};
+
 const lightEditorTheme = EditorView.theme(
   {
     "&": {
       backgroundColor: "var(--code-bg)",
       color: "var(--text)",
-      fontSize: "13.5px",
+      fontSize: "14.5px",
       fontFamily: "var(--font-mono)",
+      fontVariantLigatures: "none",
+      fontFeatureSettings: '"liga" 0, "calt" 0',
+      display: "flex",
+      flexDirection: "column",
+      flex: "1 1 auto",
+      minHeight: "0",
       height: "100%",
     },
     ".cm-scroller": {
       fontFamily: "var(--font-mono)",
-      lineHeight: "1.6",
+      fontVariantLigatures: "none",
+      fontFeatureSettings: '"liga" 0, "calt" 0',
+      lineHeight: "1.65",
+      flex: "1 1 auto",
       overflow: "auto",
     },
     ".cm-content": {
       caretColor: "var(--brand)",
-      padding: "10px 0",
+      padding: "12px 0",
+      fontVariantLigatures: "none",
+      fontFeatureSettings: '"liga" 0, "calt" 0',
     },
     ".cm-gutters": {
       backgroundColor: "var(--code-head)",
@@ -105,17 +131,28 @@ const darkEditorOverrideTheme = EditorView.theme(
   {
     "&": {
       backgroundColor: "var(--code-bg)",
-      fontSize: "13.5px",
+      fontSize: "14.5px",
       fontFamily: "var(--font-mono)",
+      fontVariantLigatures: "none",
+      fontFeatureSettings: '"liga" 0, "calt" 0',
+      display: "flex",
+      flexDirection: "column",
+      flex: "1 1 auto",
+      minHeight: "0",
       height: "100%",
     },
     ".cm-scroller": {
       fontFamily: "var(--font-mono)",
-      lineHeight: "1.6",
+      fontVariantLigatures: "none",
+      fontFeatureSettings: '"liga" 0, "calt" 0',
+      lineHeight: "1.65",
+      flex: "1 1 auto",
       overflow: "auto",
     },
     ".cm-content": {
-      padding: "10px 0",
+      padding: "12px 0",
+      fontVariantLigatures: "none",
+      fontFeatureSettings: '"liga" 0, "calt" 0',
     },
     ".cm-gutters": {
       backgroundColor: "var(--code-head)",
@@ -192,10 +229,16 @@ function readPersistedWorkspace(storageKey: string): PersistedWorkspace | null {
         : cleanFiles["main.c"] !== undefined
           ? "main.c"
           : Object.keys(cleanFiles)[0];
+    const lastActiveCFile =
+      resolveEntryCFile(cleanFiles, parsed.lastActiveCFile, activeFile) ?? "main.c";
+    const compileMode: CCompileMode =
+      parsed.compileMode === "all" ? "all" : DEFAULT_COMPILE_MODE;
     return {
       files: cleanFiles,
       stdin: typeof parsed.stdin === "string" ? parsed.stdin : "",
       activeFile,
+      lastActiveCFile,
+      compileMode,
     };
   } catch {
     return null;
@@ -262,22 +305,35 @@ export function CPlayground({
     [initialCode, initialStdin, initialFilesSignature],
   );
 
-  const initialRestored = useMemo(() => {
+  const initialRestored = useMemo<PersistedWorkspace>(() => {
     const saved = readPersistedWorkspace(storageKey);
     if (saved) return saved;
+    const defaultActive =
+      baseline.files["main.c"] !== undefined
+        ? "main.c"
+        : Object.keys(baseline.files)[0] ?? "main.c";
     return {
       files: { ...baseline.files },
       stdin: baseline.stdin,
-      activeFile:
-        baseline.files["main.c"] !== undefined
-          ? "main.c"
-          : Object.keys(baseline.files)[0] ?? "main.c",
+      activeFile: defaultActive,
+      lastActiveCFile:
+        resolveEntryCFile(baseline.files, defaultActive) ?? "main.c",
+      compileMode: DEFAULT_COMPILE_MODE,
     };
   }, [storageKey, baseline]);
 
   const [files, setFiles] = useState<Record<string, string>>(initialRestored.files);
   const [stdin, setStdin] = useState<string>(initialRestored.stdin);
   const [activeFile, setActiveFile] = useState<string>(initialRestored.activeFile);
+  const [lastActiveCFile, setLastActiveCFile] = useState<string>(
+    initialRestored.lastActiveCFile ??
+      resolveEntryCFile(initialRestored.files, initialRestored.activeFile) ??
+      "main.c",
+  );
+  const [compileMode, setCompileMode] = useState<CCompileMode>(
+    initialRestored.compileMode ?? DEFAULT_COMPILE_MODE,
+  );
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedSampleId, setSelectedSampleId] = useState<string>(() => {
     const isCustom =
       initialCode !== undefined ||
@@ -339,14 +395,22 @@ export function CPlayground({
       setFiles(saved.files);
       setStdin(saved.stdin);
       setActiveFile(saved.activeFile);
+      setLastActiveCFile(
+        saved.lastActiveCFile ??
+          resolveEntryCFile(saved.files, saved.activeFile) ??
+          "main.c",
+      );
+      setCompileMode(saved.compileMode ?? DEFAULT_COMPILE_MODE);
     } else {
-      setFiles({ ...baseline.files });
-      setStdin(baseline.stdin);
-      setActiveFile(
+      const nextActive =
         baseline.files["main.c"] !== undefined
           ? "main.c"
-          : Object.keys(baseline.files)[0] ?? "main.c",
-      );
+          : Object.keys(baseline.files)[0] ?? "main.c";
+      setFiles({ ...baseline.files });
+      setStdin(baseline.stdin);
+      setActiveFile(nextActive);
+      setLastActiveCFile(resolveEntryCFile(baseline.files, nextActive) ?? "main.c");
+      setCompileMode(DEFAULT_COMPILE_MODE);
     }
 
     const isCustom =
@@ -360,13 +424,58 @@ export function CPlayground({
     setConsoleTab("output");
   }, [storageKey, baseline, initialCode, initialStdin, initialFiles, initialFilesSignature]);
 
+  const effectiveEntryFile = useMemo(
+    () => resolveEntryCFile(files, activeFile, lastActiveCFile),
+    [files, activeFile, lastActiveCFile],
+  );
+
+  const cFileCount = useMemo(
+    () =>
+      Object.keys(files).filter((name) => name.toLowerCase().endsWith(".c")).length,
+    [files],
+  );
+
   // Auto-save workspace to localStorage (debounced)
   useEffect(() => {
     const timer = setTimeout(() => {
-      writePersistedWorkspace(storageKey, { files, stdin, activeFile });
+      writePersistedWorkspace(storageKey, {
+        files,
+        stdin,
+        activeFile,
+        lastActiveCFile: effectiveEntryFile ?? lastActiveCFile,
+        compileMode,
+      });
     }, 250);
     return () => clearTimeout(timer);
-  }, [storageKey, files, stdin, activeFile]);
+  }, [
+    storageKey,
+    files,
+    stdin,
+    activeFile,
+    lastActiveCFile,
+    effectiveEntryFile,
+    compileMode,
+  ]);
+
+  // Fullscreen keyboard Esc exit & body scroll lock
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault();
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [isFullscreen]);
 
   // Refs for stable CodeMirror callbacks
   const editorHostRef = useRef<HTMLDivElement | null>(null);
@@ -376,6 +485,8 @@ export function CPlayground({
   const activeFileRef = useRef<string>(activeFile);
   const filesRef = useRef<Record<string, string>>(files);
   const stdinRef = useRef<string>(stdin);
+  const compileModeRef = useRef<CCompileMode>(compileMode);
+  const entryFileRef = useRef<string | null>(effectiveEntryFile);
   const isRunningRef = useRef<boolean>(isRunning);
   const suppressChangeRef = useRef<boolean>(false);
   const runHandlerRef = useRef<() => void>(() => {});
@@ -383,22 +494,39 @@ export function CPlayground({
   activeFileRef.current = activeFile;
   filesRef.current = files;
   stdinRef.current = stdin;
+  compileModeRef.current = compileMode;
+  entryFileRef.current = effectiveEntryFile;
   isRunningRef.current = isRunning;
+
+  const handleSelectFile = useCallback((filename: string) => {
+    setActiveFile(filename);
+    if (filename.toLowerCase().endsWith(".c")) {
+      setLastActiveCFile(filename);
+    }
+  }, []);
 
   const handleRun = useCallback(async () => {
     if (isRunningRef.current) return;
     isRunningRef.current = true;
     setIsRunning(true);
     setConsoleTab("output");
+
+    const mode = compileModeRef.current;
+    const entry = entryFileRef.current ?? undefined;
     setStatus({
       phase: "compiling",
-      message: "Đang chuẩn bị biên dịch C...",
+      message:
+        mode === "active" && entry
+          ? `Đang chuẩn bị biên dịch ${entry}...`
+          : "Đang chuẩn bị biên dịch toàn bộ tệp .c...",
     });
 
     const snapshotFiles = { ...filesRef.current };
     const snapshotStdin = stdinRef.current;
 
     const result = await runCProgram(snapshotFiles, snapshotStdin, {
+      compileMode: mode,
+      entryFile: entry,
       onStatus: (evt) => setStatus(evt),
     });
 
@@ -432,13 +560,18 @@ export function CPlayground({
     isRunningRef.current = true;
     setIsRunning(true);
     setConsoleTab("tests");
+
+    const mode = compileModeRef.current;
+    const entry = entryFileRef.current ?? undefined;
     setStatus({
       phase: "compiling",
-      message: `Đang biên dịch 1 lần cho ${activeTestCases.length} test case...`,
+      message: `Đang biên dịch 1 lần (${mode === "active" && entry ? entry : "tất cả .c"}) cho ${activeTestCases.length} test case...`,
     });
 
     const snapshotFiles = { ...filesRef.current };
     const result = await gradeCProgram(snapshotFiles, activeTestCases, {
+      compileMode: mode,
+      entryFile: entry,
       onStatus: (evt) => setStatus(evt),
     });
 
@@ -570,7 +703,7 @@ export function CPlayground({
 
   // Virtual File actions
   const handleAddFile = useCallback(
-    (rawName: string, initialContent = ""): string | null => {
+    (rawName: string, initialContent?: string): string | null => {
       const normalized = normalizeVfsPath(rawName);
       if (!normalized) {
         return "Tên tệp không hợp lệ (không dùng ký tự đặc biệt, '..' hoặc 'main.wasm').";
@@ -578,8 +711,18 @@ export function CPlayground({
       if (filesRef.current[normalized] !== undefined) {
         return `Tệp "${normalized}" đã tồn tại trong không gian làm việc.`;
       }
-      setFiles((prev) => ({ ...prev, [normalized]: initialContent }));
+      const isNewCFile = normalized.toLowerCase().endsWith(".c");
+      const content =
+        initialContent !== undefined
+          ? initialContent
+          : isNewCFile
+            ? NEW_C_FILE_SKELETON
+            : "";
+      setFiles((prev) => ({ ...prev, [normalized]: content }));
       setActiveFile(normalized);
+      if (isNewCFile) {
+        setLastActiveCFile(normalized);
+      }
       return null;
     },
     [],
@@ -599,10 +742,12 @@ export function CPlayground({
       return next;
     });
     setActiveFile((prevActive) => (prevActive === filename ? "main.c" : prevActive));
+    setLastActiveCFile((prevC) => (prevC === filename ? "main.c" : prevC));
   }, []);
 
   const handleUploadFiles = useCallback((uploaded: Record<string, string>) => {
     let firstValid: string | null = null;
+    let firstCFile: string | null = null;
     setFiles((prev) => {
       const next = { ...prev };
       for (const [rawName, content] of Object.entries(uploaded)) {
@@ -610,11 +755,15 @@ export function CPlayground({
         if (!norm) continue;
         next[norm] = content;
         if (!firstValid) firstValid = norm;
+        if (!firstCFile && norm.toLowerCase().endsWith(".c")) firstCFile = norm;
       }
       return next;
     });
     if (firstValid) {
       setActiveFile(firstValid);
+    }
+    if (firstCFile) {
+      setLastActiveCFile(firstCFile);
     }
   }, []);
 
@@ -639,6 +788,8 @@ export function CPlayground({
     setFiles({ ...preset.files });
     setStdin(preset.stdin);
     setActiveFile("main.c");
+    setLastActiveCFile("main.c");
+    setCompileMode(DEFAULT_COMPILE_MODE);
     setSampleTestCases(preset.testCases);
     setHighlightedFiles({});
     setRunResult(null);
@@ -652,13 +803,15 @@ export function CPlayground({
     } catch {
       // ignore
     }
-    setFiles({ ...baseline.files });
-    setStdin(baseline.stdin);
-    setActiveFile(
+    const nextActive =
       baseline.files["main.c"] !== undefined
         ? "main.c"
-        : Object.keys(baseline.files)[0] ?? "main.c",
-    );
+        : Object.keys(baseline.files)[0] ?? "main.c";
+    setFiles({ ...baseline.files });
+    setStdin(baseline.stdin);
+    setActiveFile(nextActive);
+    setLastActiveCFile(resolveEntryCFile(baseline.files, nextActive) ?? "main.c");
+    setCompileMode(DEFAULT_COMPILE_MODE);
     const isCustom =
       initialCode !== undefined ||
       (initialFiles !== undefined && Object.keys(initialFiles).length > 0);
@@ -700,9 +853,19 @@ export function CPlayground({
     [activeContent],
   );
 
+  const runButtonLabel =
+    compileMode === "active"
+      ? `Chạy ${effectiveEntryFile ?? "main.c"}`
+      : `Chạy tất cả (${cFileCount} .c)`;
+
   return (
     <div
-      className="flex flex-col gap-3"
+      data-fullscreen={isFullscreen ? "true" : "false"}
+      className={
+        isFullscreen
+          ? "fixed inset-0 z-50 flex h-dvh w-screen flex-col gap-3 overflow-hidden bg-[var(--bg)] p-4"
+          : "flex w-full min-h-[calc(100vh-145px)] flex-col gap-3"
+      }
       onKeyDown={(e) => {
         if (e.defaultPrevented) return;
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -757,7 +920,7 @@ export function CPlayground({
       )}
 
       {/* Top IDE Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="c-ide-sample-select" className="sr-only">
             Chọn bài mẫu C CT175
@@ -789,6 +952,42 @@ export function CPlayground({
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Khôi phục</span>
           </button>
+
+          {/* Compile Mode Segmented Toggle */}
+          <div
+            role="group"
+            aria-label="Chế độ biên dịch tệp C"
+            className="inline-flex items-center rounded-[var(--radius-sm)] border border-border-strong bg-surface-alt p-0.5 text-xs"
+          >
+            <button
+              type="button"
+              disabled={isRunning}
+              aria-pressed={compileMode === "active"}
+              onClick={() => setCompileMode("active")}
+              title={`Chỉ biên dịch tệp .c đang mở (${effectiveEntryFile ?? "main.c"}) cùng các tệp .h — tránh lỗi trùng main() / duplicate symbol`}
+              className={`rounded-[4px] px-2.5 py-1 font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                compileMode === "active"
+                  ? "bg-surface text-ink font-semibold shadow-xs"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              Chỉ file đang mở
+            </button>
+            <button
+              type="button"
+              disabled={isRunning}
+              aria-pressed={compileMode === "all"}
+              onClick={() => setCompileMode("all")}
+              title="Biên dịch và liên kết tất cả tệp .c trong workspace thành 1 chương trình"
+              className={`rounded-[4px] px-2.5 py-1 font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                compileMode === "all"
+                  ? "bg-surface text-ink font-semibold shadow-xs"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              Gộp tất cả .c
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -806,10 +1005,14 @@ export function CPlayground({
               type="button"
               onClick={() => void handleRun()}
               className="btn btn-sm btn-primary"
-              title="Biên dịch và chạy chương trình (Ctrl+Enter)"
+              title={`Biên dịch và chạy ${
+                compileMode === "active"
+                  ? effectiveEntryFile ?? "main.c"
+                  : `toàn bộ ${cFileCount} tệp .c`
+              } (Ctrl+Enter)`}
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              <span>Chạy code</span>
+              <span style={NO_LIGATURES_STYLE}>{runButtonLabel}</span>
               <kbd className="hidden border-white/25 bg-white/15 text-[0.68rem] text-current sm:inline-block">
                 Ctrl+↵
               </kbd>
@@ -827,6 +1030,31 @@ export function CPlayground({
               <span>Chấm test ({activeTestCases.length} test)</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setIsFullscreen((prev) => !prev)}
+            aria-pressed={isFullscreen}
+            className="btn btn-sm btn-secondary"
+            title={
+              isFullscreen
+                ? "Thoát chế độ toàn màn hình (Esc)"
+                : "Mở rộng C IDE toàn màn hình (Esc để thoát)"
+            }
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Thu nhỏ</span>
+                <kbd className="hidden text-[0.66rem] sm:inline-block">Esc</kbd>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span>Toàn màn hình</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
@@ -855,14 +1083,20 @@ export function CPlayground({
       )}
 
       {/* Main Split Workspace: Editor (Left) + Stdin & Console/Grader (Right) */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(420px,1fr)]">
         {/* Left: Virtual File Tabs + CodeMirror 6 Editor */}
-        <div className="flex min-h-[460px] flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface">
+        <div
+          className={`flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface ${
+            isFullscreen ? "min-h-0 h-full" : "min-h-[620px]"
+          }`}
+        >
           <VirtualFileTabs
             files={files}
             activeFile={activeFile}
+            entryFile={effectiveEntryFile}
+            compileMode={compileMode}
             highlightedFiles={highlightedFiles}
-            onSelectFile={setActiveFile}
+            onSelectFile={handleSelectFile}
             onAddFile={handleAddFile}
             onDeleteFile={handleDeleteFile}
             onUploadFiles={handleUploadFiles}
@@ -871,12 +1105,17 @@ export function CPlayground({
 
           <div
             ref={editorHostRef}
-            className="min-h-[380px] flex-1 overflow-hidden"
+            style={NO_LIGATURES_STYLE}
+            className={`flex flex-1 flex-col overflow-hidden ${
+              isFullscreen
+                ? "min-h-0"
+                : "min-h-[560px] max-h-[max(560px,calc(100vh-220px))]"
+            }`}
             aria-label={`Trình soạn thảo mã nguồn ${activeFile}`}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-[var(--code-head)] px-3 py-1.5 text-[0.72rem] text-muted">
-            <div className="flex items-center gap-2 font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-[var(--code-head)] px-3.5 py-1.5 text-xs text-muted">
+            <div className="flex items-center gap-2 font-mono" style={NO_LIGATURES_STYLE}>
               <span className="font-semibold text-ink">{activeFile}</span>
               <span>·</span>
               <span>
@@ -886,16 +1125,22 @@ export function CPlayground({
               <span>{activeFileBytes} B</span>
             </div>
             <div className="flex items-center gap-1.5">
+              <span style={NO_LIGATURES_STYLE}>
+                {compileMode === "active"
+                  ? `Entry: ${effectiveEntryFile ?? "main.c"}`
+                  : `Gộp ${cFileCount} tệp .c`}
+              </span>
+              <span>·</span>
               <span>Clang C17 · WASI VFS · Tự động lưu</span>
             </div>
           </div>
         </div>
 
         {/* Right: stdin + Output Console / Auto-Grader */}
-        <div className="flex flex-col gap-3">
+        <div className="flex min-h-0 flex-col gap-4">
           {/* stdin Pane */}
-          <div className="flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface">
-            <div className="flex items-center justify-between border-b border-border bg-[var(--code-head)] px-3 py-1.5">
+          <div className="flex shrink-0 flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface">
+            <div className="flex items-center justify-between border-b border-border bg-[var(--code-head)] px-3.5 py-2">
               <label
                 htmlFor="c-ide-stdin"
                 className="flex items-center gap-1.5 font-mono text-xs font-semibold text-ink"
@@ -907,7 +1152,7 @@ export function CPlayground({
                 <button
                   type="button"
                   onClick={() => setStdin("")}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.7rem] text-muted hover:bg-surface-alt hover:text-ink cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.72rem] text-muted hover:bg-surface-alt hover:text-ink cursor-pointer"
                   title="Xóa dữ liệu stdin"
                 >
                   <Trash2 className="h-3 w-3" />
@@ -919,15 +1164,20 @@ export function CPlayground({
               id="c-ide-stdin"
               value={stdin}
               onChange={(e) => setStdin(e.target.value)}
-              rows={5}
+              rows={isFullscreen ? 6 : 7}
               spellCheck={false}
+              style={NO_LIGATURES_STYLE}
               placeholder={"Nhập dữ liệu cho scanf() tại đây...\nVí dụ:\n4 3\n1 2\n1 3\n2 4"}
-              className="w-full resize-y border-0 bg-[var(--code-bg)] p-2.5 font-mono text-xs leading-relaxed text-ink focus:outline-none"
+              className="min-h-[156px] w-full resize-y border-0 bg-[var(--code-bg)] p-3 font-mono text-[13.5px] leading-relaxed text-ink focus:outline-none"
             />
           </div>
 
           {/* Output / Grader Tabbed Panel */}
-          <div className="flex min-h-[290px] flex-1 flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface">
+          <div
+            className={`flex flex-1 flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface ${
+              isFullscreen ? "min-h-0" : "min-h-[420px]"
+            }`}
+          >
             <div
               className="flex items-center justify-between border-b border-border bg-[var(--code-head)] px-2 pt-1.5"
               role="tablist"
@@ -1013,15 +1263,15 @@ export function CPlayground({
             </div>
 
             {consoleTab === "output" ? (
-              <div className="flex flex-1 flex-col gap-2.5 overflow-auto p-3 text-xs">
+              <div className="flex flex-1 flex-col gap-3 overflow-auto p-3.5 text-[13px]">
                 {!runResult ? (
-                  <div className="flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center text-muted">
-                    <Terminal className="h-7 w-7 opacity-35" />
-                    <p className="m-0 font-medium text-ink">
-                      Nhấn <strong>Chạy code</strong> (hoặc{" "}
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2.5 py-10 text-center text-muted">
+                    <Terminal className="h-8 w-8 opacity-35" />
+                    <p className="m-0 text-sm font-medium text-ink">
+                      Nhấn <strong style={NO_LIGATURES_STYLE}>{runButtonLabel}</strong> (hoặc{" "}
                       <kbd>Ctrl+Enter</kbd>) để biên dịch &amp; chạy
                     </p>
-                    <p className="m-0 max-w-xs text-[0.76rem] text-muted">
+                    <p className="m-0 max-w-sm text-xs leading-relaxed text-muted">
                       Hỗ trợ đầy đủ <code>scanf</code>/<code>printf</code> và đọc ghi file
                       ảo <code>fopen("dt1.txt", "r")</code>, <code>freopen</code>,{" "}
                       <code>fopen("out.txt", "w")</code>.
@@ -1030,8 +1280,8 @@ export function CPlayground({
                 ) : (
                   <>
                     {/* Summary Pill Row */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-border bg-surface-alt/65 px-2.5 py-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-border bg-surface-alt/65 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {runResult.timedOut ? (
                           <span className="tag tag-warn">
                             <Clock className="h-3.5 w-3.5" />
@@ -1056,13 +1306,22 @@ export function CPlayground({
                           </span>
                         )}
 
+                        {runResult.compiledFiles && runResult.compiledFiles.length > 0 && (
+                          <span
+                            className="tag font-mono text-[0.72rem]"
+                            style={NO_LIGATURES_STYLE}
+                          >
+                            {runResult.compiledFiles.join(" + ")}
+                          </span>
+                        )}
+
                         {runResult.compileTimeMs > 0 && (
-                          <span className="font-mono text-[0.72rem] text-muted">
+                          <span className="font-mono text-xs text-muted">
                             Biên dịch: {Math.round(runResult.compileTimeMs)} ms
                           </span>
                         )}
                         {runResult.stage === "run" && (
-                          <span className="font-mono text-[0.72rem] text-muted">
+                          <span className="font-mono text-xs text-muted">
                             Chạy: {runResult.durationMs.toFixed(1)} ms
                           </span>
                         )}
@@ -1072,7 +1331,8 @@ export function CPlayground({
                     {/* Runtime Error / Timeout Notice */}
                     {runResult.runtimeError && (
                       <div
-                        className={`rounded-[var(--radius-sm)] border p-2.5 font-mono text-xs ${
+                        style={NO_LIGATURES_STYLE}
+                        className={`rounded-[var(--radius-sm)] border p-3 font-mono text-[13px] ${
                           runResult.timedOut
                             ? "border-warn/40 bg-warn-soft text-warn"
                             : "border-err/35 bg-err-soft text-err"
@@ -1097,7 +1357,7 @@ export function CPlayground({
                         }`}
                       >
                         <div
-                          className={`border-b px-2.5 py-1 text-[0.72rem] font-semibold ${
+                          className={`border-b px-3 py-1.5 text-xs font-semibold ${
                             runResult.stage === "compile" && !runResult.ok
                               ? "border-err/20 text-err"
                               : "border-warn/20 text-warn"
@@ -1108,7 +1368,8 @@ export function CPlayground({
                             : "Cảnh báo biên dịch (-Wall)"}
                         </div>
                         <pre
-                          className={`m-0 max-h-48 overflow-auto whitespace-pre-wrap p-2.5 font-mono text-[0.76rem] leading-relaxed ${
+                          style={NO_LIGATURES_STYLE}
+                          className={`m-0 min-h-[110px] max-h-[340px] overflow-auto whitespace-pre-wrap p-3 font-mono text-[13px] leading-relaxed ${
                             runResult.stage === "compile" && !runResult.ok
                               ? "text-err"
                               : "text-warn"
@@ -1121,7 +1382,7 @@ export function CPlayground({
 
                     {/* Virtual Files Created/Modified Quick Jump */}
                     {runResult.changedFiles.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-sm)] border border-ok/30 bg-ok-soft px-2.5 py-2">
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-sm)] border border-ok/30 bg-ok-soft px-3 py-2">
                         <FileOutput className="h-3.5 w-3.5 shrink-0 text-ok" />
                         <span className="font-medium text-ok">
                           Tệp vừa tạo / ghi trong Virtual FS:
@@ -1130,8 +1391,9 @@ export function CPlayground({
                           <button
                             key={fname}
                             type="button"
-                            onClick={() => setActiveFile(fname)}
-                            className="inline-flex items-center gap-1 rounded border border-ok/35 bg-surface px-2 py-0.5 font-mono text-[0.74rem] font-semibold text-ok hover:bg-ok hover:text-white cursor-pointer"
+                            onClick={() => handleSelectFile(fname)}
+                            style={NO_LIGATURES_STYLE}
+                            className="inline-flex items-center gap-1 rounded border border-ok/35 bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ok hover:bg-ok hover:text-white cursor-pointer"
                           >
                             {fname}
                           </button>
@@ -1142,7 +1404,7 @@ export function CPlayground({
                     {/* stdout Box */}
                     {runResult.stage === "run" && (
                       <div className="flex flex-1 flex-col overflow-hidden rounded-[var(--radius-sm)] border border-border bg-[var(--code-bg)]">
-                        <div className="flex items-center justify-between border-b border-border bg-[var(--code-head)] px-2.5 py-1 font-mono text-[0.72rem] text-muted">
+                        <div className="flex items-center justify-between border-b border-border bg-[var(--code-head)] px-3 py-1.5 font-mono text-xs text-muted">
                           <span>stdout</span>
                           {runResult.truncated && (
                             <span className="text-warn">
@@ -1150,7 +1412,10 @@ export function CPlayground({
                             </span>
                           )}
                         </div>
-                        <pre className="m-0 min-h-[96px] flex-1 overflow-auto whitespace-pre-wrap p-2.5 font-mono text-xs leading-relaxed text-ink">
+                        <pre
+                          style={NO_LIGATURES_STYLE}
+                          className="m-0 min-h-[220px] flex-1 overflow-auto whitespace-pre-wrap p-3.5 font-mono text-[13.5px] leading-relaxed text-ink"
+                        >
                           {runResult.stdout.length > 0 ? (
                             runResult.stdout
                           ) : (
@@ -1165,10 +1430,13 @@ export function CPlayground({
                     {/* stderr Box */}
                     {runResult.stderr && (
                       <div className="overflow-hidden rounded-[var(--radius-sm)] border border-err/30 bg-err-soft">
-                        <div className="border-b border-err/20 px-2.5 py-1 font-mono text-[0.72rem] font-semibold text-err">
+                        <div className="border-b border-err/20 px-3 py-1.5 font-mono text-xs font-semibold text-err">
                           stderr
                         </div>
-                        <pre className="m-0 max-h-36 overflow-auto whitespace-pre-wrap p-2.5 font-mono text-xs text-err">
+                        <pre
+                          style={NO_LIGATURES_STYLE}
+                          className="m-0 min-h-[84px] max-h-[240px] overflow-auto whitespace-pre-wrap p-3 font-mono text-[13px] leading-relaxed text-err"
+                        >
                           {runResult.stderr}
                         </pre>
                       </div>

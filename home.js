@@ -98,9 +98,9 @@
       empty.hidden = false;
     } else {
       empty.hidden = true;
-      // Show TN012 first, then CT190, then ML018 (reverse or natural order — prioritize TN012 right up top!)
+      // Prioritize newest study-first subjects up top
       const ordered = [...ready].sort((a, b) => {
-        const rank = { "dai-so-tuyen-tinh": 0, "nhap-mon-ai": 1, "cnxh-kh": 2 };
+        const rank = { "ly-thuyet-do-thi": 0, "lap-trinh-hdt": 1, "dai-so-tuyen-tinh": 2, "nhap-mon-ai": 3, "cnxh-kh": 4 };
         return (rank[a.id] ?? 9) - (rank[b.id] ?? 9);
       });
 
@@ -109,7 +109,7 @@
           const p = readSubjectProgress(subj);
           const pct = p.total ? Math.round((p.mastered / p.total) * 100) : 0;
           const accent = resolveAccent(subj);
-          const unitLabel = subj.id === "dai-so-tuyen-tinh" ? "mục" : "câu";
+          const unitLabel = subj.id === "dai-so-tuyen-tinh" || subj.id === "lap-trinh-hdt" || subj.id === "ly-thuyet-do-thi" ? "mục" : "câu";
 
           return `
             <a class="subject-card" href="${escapeHTML(subj.href)}" style="--card-accent: ${escapeHTML(accent)};">

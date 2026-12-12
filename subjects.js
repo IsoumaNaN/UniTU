@@ -62,6 +62,46 @@ window.UNITU_SUBJECTS = [
     features: ["13 bài học KaTeX", "42 bài tự luận giải tay", "Đề mẫu 3 câu CK", "Sổ tay & Errata CTU"]
   },
   {
+    id: "lap-trinh-hdt",
+    code: "CT176",
+    name: "Lập trình hướng đối tượng",
+    shortName: "Lập trình HĐT",
+    group: "Công nghệ thông tin",
+    status: "ready",
+    href: "./lap-trinh-hdt/index.html",
+    accent: "#b45309",
+    accentDark: "#f59e0b",
+    description: "Học & ôn trọn bộ OOP Java ĐH Cần Thơ: 12 bài học lý thuyết 6 chương, 79 câu trắc nghiệm + thi thử thang 10, 4 đề thi thực hành Java chính thức (có lời giải chuẩn), 60 Flashcard, 6 sơ đồ UML & 14 đính chính Errata JLS.",
+    stats: {
+      chapters: 6,
+      mcq: 79,
+      qa: 76,
+      total: 155
+    },
+    storageKey: "ct176_oop_study_v1",
+    features: ["12 bài học Java OOP", "79 câu TN + Thi thử", "4 đề thực hành + Code", "60 Flashcard & 14 Errata"]
+  },
+  {
+    id: "ly-thuyet-do-thi",
+    code: "CT175",
+    name: "Lý thuyết đồ thị",
+    shortName: "Lý thuyết đồ thị",
+    group: "Công nghệ thông tin",
+    status: "ready",
+    href: "./ly-thuyet-do-thi/index.html",
+    accent: "#6d28d9",
+    accentDark: "#a78bfa",
+    description: "Học lý thuyết trực quan & thực hành C thuần chuẩn CT175 ĐH Cần Thơ (Thầy Thức): 12 bài học kèm 14 sơ đồ SVG, 11 chế độ mô phỏng thuật toán từng bước, 6 buổi thực hành C có săn lỗi code mẫu, 48 câu trắc nghiệm & 36 Flashcard.",
+    stats: {
+      chapters: 6,
+      mcq: 48,
+      qa: 54,
+      total: 102
+    },
+    storageKey: "ct175_graph_study_v1",
+    features: ["11 mô phỏng trực quan", "12 bài học + 14 SVG", "6 buổi thực hành C", "48 TN + 36 Flashcard"]
+  },
+  {
     id: "triet-hoc",
     code: "ML014",
     name: "Triết học Mác – Lênin",

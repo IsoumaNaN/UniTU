@@ -84,7 +84,7 @@ export function AppHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border bg-bg/92 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/96 shadow-[var(--shadow-card)] backdrop-blur-md">
         {/* Top Row: Brand / Breadcrumb + Hub Links + Right Actions */}
         <div className={`${containerClass} flex min-h-[50px] items-center justify-between gap-3`}>
           <div className="flex min-w-0 shrink-0 items-center gap-1.5">
@@ -133,7 +133,7 @@ export function AppHeader({
                 <Link
                   key={item.id}
                   to={item.to}
-                  className="whitespace-nowrap rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-muted no-underline transition-colors hover:bg-surface-alt hover:text-ink"
+                  className="whitespace-nowrap rounded-[6px] border border-transparent px-2.5 py-1.5 text-xs font-medium text-ink/80 no-underline transition-colors hover:border-border hover:bg-surface-alt hover:text-ink"
                 >
                   {item.label}
                 </Link>
@@ -148,9 +148,9 @@ export function AppHeader({
             {progressText && (
               <div
                 aria-label={progressLabel || `Tiến độ ${progressText}`}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-border px-2 py-1 font-mono text-xs font-medium tabular-nums text-muted"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-border-strong bg-surface-alt px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-ink"
               >
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ok" />
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-ok" />
                 <span>{progressText}</span>
               </div>
             )}
@@ -162,7 +162,7 @@ export function AppHeader({
                 resolvedTheme === "dark" ? "Chuyển sang giao diện Sáng" : "Chuyển sang giao diện Tối"
               }
               title={resolvedTheme === "dark" ? "Chế độ Sáng" : "Chế độ Tối"}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border border-transparent bg-transparent text-muted transition-colors hover:border-border hover:bg-surface-alt hover:text-ink"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border border-border bg-surface text-ink transition-colors hover:border-border-strong hover:bg-surface-alt"
             >
               {resolvedTheme === "dark" ? (
                 <Sun className="h-4 w-4" />
@@ -175,7 +175,7 @@ export function AppHeader({
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Cài đặt giao diện và sao lưu"
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-transparent bg-transparent px-2 text-xs font-medium text-muted transition-colors hover:border-border hover:bg-surface-alt hover:text-ink"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-border bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:border-border-strong hover:bg-surface-alt"
             >
               <Settings className="h-4 w-4" />
               <span className="hidden sm:inline">Cài đặt</span>
@@ -185,7 +185,7 @@ export function AppHeader({
 
         {/* Dedicated Full-Width Subject Tabs Row (prevents desktop clipping on 9-tab subjects like CT175) */}
         {hasSubjectTabs && tabs && (
-          <div className="border-t border-border/70 bg-bg/60">
+          <div className="border-t border-border bg-surface">
             <div className={containerClass}>
               <div className="relative flex items-center">
                 {canScrollLeft && (
@@ -193,7 +193,7 @@ export function AppHeader({
                     type="button"
                     aria-label="Cuộn thanh điều hướng sang trái"
                     onClick={() => scrollTabsBy(-180)}
-                    className="absolute left-0 z-10 flex h-full cursor-pointer items-center border-0 bg-gradient-to-r from-bg via-bg/95 to-transparent pr-3 pl-0.5 text-muted hover:text-ink"
+                    className="absolute left-0 z-10 flex h-full cursor-pointer items-center border-0 bg-gradient-to-r from-surface via-surface/95 to-transparent pr-3 pl-0.5 text-ink hover:text-brand"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -209,21 +209,21 @@ export function AppHeader({
                     {tabs.map((tab) => {
                       const isActive = tab.id === activeTabId;
                       return (
-                        <li key={tab.id} className="flex shrink-0">
+                        <li key={tab.id} className="relative flex shrink-0 items-center py-1.5">
                           <button
                             type="button"
                             aria-current={isActive ? "page" : undefined}
                             onClick={() => onSelectTab?.(tab.id)}
-                            className={`relative inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 whitespace-nowrap border-0 bg-transparent px-3 text-[13.5px] transition-colors ${
+                            className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-[13.5px] transition-colors ${
                               isActive
-                                ? "font-semibold text-ink"
-                                : "font-medium text-muted hover:text-ink"
+                                ? "border-[var(--brand-border)] bg-[var(--brand-soft)] font-semibold text-[var(--brand)]"
+                                : "border-transparent bg-transparent font-medium text-[var(--text-muted)] hover:border-[var(--border)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]"
                             }`}
                           >
                             {tab.icon && (
                               <span
                                 className={`inline-flex items-center ${
-                                  isActive ? "text-brand" : "opacity-75"
+                                  isActive ? "text-[var(--brand)]" : "opacity-80"
                                 }`}
                               >
                                 {tab.icon}
@@ -232,20 +232,22 @@ export function AppHeader({
                             <span>{tab.label}</span>
                             {tab.badge !== undefined && tab.badge !== "" && (
                               <span
-                                className={`font-mono text-[11px] font-medium ${
-                                  isActive ? "text-brand" : "text-muted opacity-80"
+                                className={`rounded px-1.5 py-0.25 font-mono text-[11px] font-semibold ${
+                                  isActive
+                                    ? "bg-[var(--brand)] text-[var(--brand-on)]"
+                                    : "bg-[var(--surface-alt)] text-[var(--text-muted)]"
                                 }`}
                               >
                                 {tab.badge}
                               </span>
                             )}
-                            {isActive && (
-                              <span
-                                aria-hidden="true"
-                                className="absolute inset-x-2 bottom-0 h-[2px] bg-brand"
-                              />
-                            )}
                           </button>
+                          {isActive && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-x-1 bottom-0 h-[3px] rounded-t-full bg-[var(--brand)]"
+                            />
+                          )}
                         </li>
                       );
                     })}
@@ -257,7 +259,7 @@ export function AppHeader({
                     type="button"
                     aria-label="Cuộn thanh điều hướng sang phải"
                     onClick={() => scrollTabsBy(180)}
-                    className="absolute right-0 z-10 flex h-full cursor-pointer items-center border-0 bg-gradient-to-l from-bg via-bg/95 to-transparent pr-0.5 pl-3 text-muted hover:text-ink"
+                    className="absolute right-0 z-10 flex h-full cursor-pointer items-center border-0 bg-gradient-to-l from-surface via-surface/95 to-transparent pr-0.5 pl-3 text-ink hover:text-brand"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>

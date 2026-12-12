@@ -876,7 +876,7 @@ export function CPlayground({
     >
       {/* Optional Exercise / Active Sample Prompt Banner */}
       {(bannerTitle || bannerSpec) && (
-        <div className="rounded-[var(--radius-md)] border border-border bg-surface">
+        <div className="rounded-[var(--radius-md)] border border-border bg-surface shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2 px-4 py-2.5">
             <button
               type="button"
@@ -920,7 +920,7 @@ export function CPlayground({
       )}
 
       {/* Top IDE Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-2.5 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="c-ide-sample-select" className="sr-only">
             Chọn bài mẫu C CT175
@@ -930,7 +930,7 @@ export function CPlayground({
             value={selectedSampleId}
             onChange={(e) => handleSelectSample(e.target.value)}
             disabled={isRunning}
-            className="max-w-[280px] rounded-[var(--radius-sm)] border border-border-strong bg-bg px-2.5 py-1.5 text-xs font-medium text-ink cursor-pointer"
+            className="max-w-[280px] rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink shadow-2xs cursor-pointer"
           >
             <option value="" disabled>
               — Chọn mẫu C nhanh (CT175) —
@@ -957,7 +957,7 @@ export function CPlayground({
           <div
             role="group"
             aria-label="Chế độ biên dịch tệp C"
-            className="inline-flex items-center rounded-[var(--radius-sm)] border border-border-strong bg-surface-alt p-0.5 text-xs"
+            className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface-alt)] p-0.5 text-xs"
           >
             <button
               type="button"
@@ -965,10 +965,10 @@ export function CPlayground({
               aria-pressed={compileMode === "active"}
               onClick={() => setCompileMode("active")}
               title={`Chỉ biên dịch tệp .c đang mở (${effectiveEntryFile ?? "main.c"}) cùng các tệp .h — tránh lỗi trùng main() / duplicate symbol`}
-              className={`rounded-[4px] px-2.5 py-1 font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`rounded-[4px] px-2.5 py-1 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                 compileMode === "active"
-                  ? "bg-surface text-ink font-semibold shadow-xs"
-                  : "text-muted hover:text-ink"
+                  ? "bg-[var(--brand)] font-semibold text-[var(--brand-on)] shadow-sm"
+                  : "border border-[var(--border-strong)] bg-[var(--surface)] font-medium text-[var(--text)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
               }`}
             >
               Chỉ file đang mở
@@ -979,10 +979,10 @@ export function CPlayground({
               aria-pressed={compileMode === "all"}
               onClick={() => setCompileMode("all")}
               title="Biên dịch và liên kết tất cả tệp .c trong workspace thành 1 chương trình"
-              className={`rounded-[4px] px-2.5 py-1 font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`rounded-[4px] px-2.5 py-1 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                 compileMode === "all"
-                  ? "bg-surface text-ink font-semibold shadow-xs"
-                  : "text-muted hover:text-ink"
+                  ? "bg-[var(--brand)] font-semibold text-[var(--brand-on)] shadow-sm"
+                  : "border border-[var(--border-strong)] bg-[var(--surface)] font-medium text-[var(--text)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
               }`}
             >
               Gộp tất cả .c
@@ -1063,7 +1063,7 @@ export function CPlayground({
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col gap-1.5 rounded-[var(--radius-sm)] border border-brand/30 bg-brand-soft px-3 py-2 text-xs text-ink"
+          className="flex flex-col gap-1.5 rounded-[var(--radius-sm)] border-[1.5px] border-brand-border bg-brand-soft px-3 py-2 text-xs text-ink"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-medium">
@@ -1086,7 +1086,7 @@ export function CPlayground({
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(420px,1fr)]">
         {/* Left: Virtual File Tabs + CodeMirror 6 Editor */}
         <div
-          className={`flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface ${
+          className={`flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface shadow-[var(--shadow-card)] ${
             isFullscreen ? "min-h-0 h-full" : "min-h-[620px]"
           }`}
         >
@@ -1139,7 +1139,7 @@ export function CPlayground({
         {/* Right: stdin + Output Console / Auto-Grader */}
         <div className="flex min-h-0 flex-col gap-4">
           {/* stdin Pane */}
-          <div className="flex shrink-0 flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface">
+          <div className="flex shrink-0 flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface shadow-[var(--shadow-card)]">
             <div className="flex items-center justify-between border-b border-border bg-[var(--code-head)] px-3.5 py-2">
               <label
                 htmlFor="c-ide-stdin"
@@ -1152,7 +1152,7 @@ export function CPlayground({
                 <button
                   type="button"
                   onClick={() => setStdin("")}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.72rem] text-muted hover:bg-surface-alt hover:text-ink cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded border border-border-strong bg-surface px-2 py-0.5 text-[0.72rem] font-medium text-ink transition-colors hover:border-err hover:bg-err-soft hover:text-err cursor-pointer"
                   title="Xóa dữ liệu stdin"
                 >
                   <Trash2 className="h-3 w-3" />
@@ -1174,7 +1174,7 @@ export function CPlayground({
 
           {/* Output / Grader Tabbed Panel */}
           <div
-            className={`flex flex-1 flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface ${
+            className={`flex flex-1 flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface shadow-[var(--shadow-card)] ${
               isFullscreen ? "min-h-0" : "min-h-[420px]"
             }`}
           >
@@ -1191,8 +1191,8 @@ export function CPlayground({
                   onClick={() => setConsoleTab("output")}
                   className={`flex items-center gap-1.5 rounded-t-[var(--radius-sm)] border-x border-t px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     consoleTab === "output"
-                      ? "border-border bg-surface text-ink -mb-px"
-                      : "border-transparent text-muted hover:text-ink"
+                      ? "border-border-strong border-t-2 border-t-brand bg-surface text-brand -mb-px"
+                      : "border-transparent text-ink/75 hover:bg-surface/70 hover:text-ink"
                   }`}
                 >
                   <Terminal className="h-3.5 w-3.5" />
@@ -1217,20 +1217,20 @@ export function CPlayground({
                   onClick={() => setConsoleTab("tests")}
                   className={`flex items-center gap-1.5 rounded-t-[var(--radius-sm)] border-x border-t px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     consoleTab === "tests"
-                      ? "border-border bg-surface text-ink -mb-px"
-                      : "border-transparent text-muted hover:text-ink"
+                      ? "border-border-strong border-t-2 border-t-brand bg-surface text-brand -mb-px"
+                      : "border-transparent text-ink/75 hover:bg-surface/70 hover:text-ink"
                   }`}
                 >
                   <FlaskConical className="h-3.5 w-3.5" />
                   <span>Chấm test</span>
                   {activeTestCases.length > 0 && (
                     <span
-                      className={`rounded px-1.5 py-0.25 text-[0.68rem] ${
+                      className={`rounded border px-1.5 py-0.25 text-[0.68rem] font-bold ${
                         gradeResult && gradeResult.ok
                           ? gradeResult.passedCount === gradeResult.totalCount
-                            ? "bg-ok-soft text-ok"
-                            : "bg-err-soft text-err"
-                          : "bg-surface-alt text-muted"
+                            ? "border-ok-border bg-ok-soft text-ok"
+                            : "border-err-border bg-err-soft text-err"
+                          : "border-border-strong bg-surface text-ink"
                       }`}
                     >
                       {gradeResult && gradeResult.ok
@@ -1245,7 +1245,7 @@ export function CPlayground({
                 <button
                   type="button"
                   onClick={() => void handleCopyStdout()}
-                  className="mb-1 inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.7rem] font-medium text-muted hover:bg-surface hover:text-ink cursor-pointer"
+                  className="mb-1 inline-flex items-center gap-1 rounded border border-border-strong bg-surface px-2 py-0.5 text-[0.7rem] font-medium text-ink transition-colors hover:border-brand hover:text-brand cursor-pointer"
                 >
                   {copiedStdout ? (
                     <>
@@ -1332,10 +1332,10 @@ export function CPlayground({
                     {runResult.runtimeError && (
                       <div
                         style={NO_LIGATURES_STYLE}
-                        className={`rounded-[var(--radius-sm)] border p-3 font-mono text-[13px] ${
+                        className={`rounded-[var(--radius-sm)] border-[1.5px] p-3 font-mono text-[13px] ${
                           runResult.timedOut
-                            ? "border-warn/40 bg-warn-soft text-warn"
-                            : "border-err/35 bg-err-soft text-err"
+                            ? "border-warn-border bg-warn-soft text-warn"
+                            : "border-err-border bg-err-soft text-err"
                         }`}
                       >
                         <div className="flex items-start gap-2">
@@ -1350,17 +1350,17 @@ export function CPlayground({
                     {/* Compiler Diagnostics (Errors or -Wall Warnings) */}
                     {runResult.diagnostics && (
                       <div
-                        className={`overflow-hidden rounded-[var(--radius-sm)] border ${
+                        className={`overflow-hidden rounded-[var(--radius-sm)] border-[1.5px] ${
                           runResult.stage === "compile" && !runResult.ok
-                            ? "border-err/35 bg-err-soft"
-                            : "border-warn/35 bg-warn-soft"
+                            ? "border-err-border bg-err-soft"
+                            : "border-warn-border bg-warn-soft"
                         }`}
                       >
                         <div
                           className={`border-b px-3 py-1.5 text-xs font-semibold ${
                             runResult.stage === "compile" && !runResult.ok
-                              ? "border-err/20 text-err"
-                              : "border-warn/20 text-warn"
+                              ? "border-err-border text-err"
+                              : "border-warn-border text-warn"
                           }`}
                         >
                           {runResult.stage === "compile" && !runResult.ok
@@ -1382,9 +1382,9 @@ export function CPlayground({
 
                     {/* Virtual Files Created/Modified Quick Jump */}
                     {runResult.changedFiles.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-sm)] border border-ok/30 bg-ok-soft px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-sm)] border-[1.5px] border-ok-border bg-ok-soft px-3 py-2">
                         <FileOutput className="h-3.5 w-3.5 shrink-0 text-ok" />
-                        <span className="font-medium text-ok">
+                        <span className="font-semibold text-ok">
                           Tệp vừa tạo / ghi trong Virtual FS:
                         </span>
                         {runResult.changedFiles.map((fname) => (
@@ -1393,7 +1393,7 @@ export function CPlayground({
                             type="button"
                             onClick={() => handleSelectFile(fname)}
                             style={NO_LIGATURES_STYLE}
-                            className="inline-flex items-center gap-1 rounded border border-ok/35 bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ok hover:bg-ok hover:text-white cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border-[1.5px] border-ok bg-surface px-2 py-0.5 font-mono text-xs font-bold text-ok hover:bg-ok hover:text-white cursor-pointer"
                           >
                             {fname}
                           </button>
@@ -1404,7 +1404,7 @@ export function CPlayground({
                     {/* stdout Box */}
                     {runResult.stage === "run" && (
                       <div className="flex flex-1 flex-col overflow-hidden rounded-[var(--radius-sm)] border border-border bg-[var(--code-bg)]">
-                        <div className="flex items-center justify-between border-b border-border bg-[var(--code-head)] px-3 py-1.5 font-mono text-xs text-muted">
+                        <div className="flex items-center justify-between border-b border-border bg-[var(--code-head)] px-3 py-1.5 font-mono text-xs font-semibold text-ink">
                           <span>stdout</span>
                           {runResult.truncated && (
                             <span className="text-warn">
@@ -1429,8 +1429,8 @@ export function CPlayground({
 
                     {/* stderr Box */}
                     {runResult.stderr && (
-                      <div className="overflow-hidden rounded-[var(--radius-sm)] border border-err/30 bg-err-soft">
-                        <div className="border-b border-err/20 px-3 py-1.5 font-mono text-xs font-semibold text-err">
+                      <div className="overflow-hidden rounded-[var(--radius-sm)] border-[1.5px] border-err-border bg-err-soft">
+                        <div className="border-b border-err-border px-3 py-1.5 font-mono text-xs font-semibold text-err">
                           stderr
                         </div>
                         <pre

@@ -35,26 +35,37 @@ export interface CytoscapeCanvasProps {
   onToggleFullscreen?: () => void;
 }
 
+interface NodeStyleColors {
+  bg: string;
+  border: string;
+  text: string;
+}
+
+interface EdgeStyleColors {
+  line: string;
+  pillBg: string;
+  pillBorder: string;
+  pillText: string;
+}
+
 interface Palette {
   isDark: boolean;
-  surface: string;
-  surfaceAlt: string;
-  text: string;
-  muted: string;
-  border: string;
-  borderStrong: string;
-  brand: string;
-  brandSoft: string;
-  brandOn: string;
-  ok: string;
-  okSoft: string;
-  okOn: string;
-  warn: string;
-  warnSoft: string;
-  warnOn: string;
-  err: string;
-  errSoft: string;
-  errOn: string;
+  idle: NodeStyleColors;
+  brand: NodeStyleColors;
+  brandSolid: NodeStyleColors & { glow: string };
+  current: NodeStyleColors & { glow: string };
+  warn: NodeStyleColors;
+  ok: NodeStyleColors;
+  okSolid: NodeStyleColors;
+  err: NodeStyleColors;
+  errSolid: NodeStyleColors;
+  black: NodeStyleColors;
+  edgeIdle: EdgeStyleColors;
+  edgeActive: EdgeStyleColors;
+  edgeOk: EdgeStyleColors;
+  edgeBrand: EdgeStyleColors;
+  edgeErr: EdgeStyleColors;
+  edgeDimLine: string;
 }
 
 interface BadgePosition {
@@ -75,36 +86,98 @@ const LAYOUT_OPTIONS: { id: GraphLayoutName; label: string }[] = [
   { id: "cose", label: "Tự bung (CoSE)" },
 ];
 
-function readCssVar(el: HTMLElement | null, name: string, fallback: string): string {
-  if (!el || typeof window === "undefined") return fallback;
-  const val = window.getComputedStyle(el).getPropertyValue(name).trim();
-  return val || fallback;
-}
+const LIGHT_CY_PALETTE: Palette = {
+  isDark: false,
+  idle: { bg: "#ffffff", border: "#64748b", text: "#0f172a" },
+  brand: { bg: "#ddd6fe", border: "#6d28d9", text: "#4c1d95" },
+  brandSolid: { bg: "#6d28d9", border: "#4c1d95", text: "#ffffff", glow: "#6d28d9" },
+  current: { bg: "#f59e0b", border: "#b45309", text: "#0f172a", glow: "#f59e0b" },
+  warn: { bg: "#fde68a", border: "#d97706", text: "#78350f" },
+  ok: { bg: "#bbf7d0", border: "#16a34a", text: "#14532d" },
+  okSolid: { bg: "#16a34a", border: "#14532d", text: "#ffffff" },
+  err: { bg: "#fecaca", border: "#dc2626", text: "#7f1d1d" },
+  errSolid: { bg: "#dc2626", border: "#991b1b", text: "#ffffff" },
+  black: { bg: "#cbd5e1", border: "#334155", text: "#0f172a" },
+  edgeIdle: {
+    line: "#64748b",
+    pillBg: "#ffffff",
+    pillBorder: "#64748b",
+    pillText: "#0f172a",
+  },
+  edgeActive: {
+    line: "#d97706",
+    pillBg: "#fef3c7",
+    pillBorder: "#d97706",
+    pillText: "#78350f",
+  },
+  edgeOk: {
+    line: "#16a34a",
+    pillBg: "#dcfce7",
+    pillBorder: "#16a34a",
+    pillText: "#14532d",
+  },
+  edgeBrand: {
+    line: "#6d28d9",
+    pillBg: "#ede9fe",
+    pillBorder: "#6d28d9",
+    pillText: "#4c1d95",
+  },
+  edgeErr: {
+    line: "#dc2626",
+    pillBg: "#fee2e2",
+    pillBorder: "#dc2626",
+    pillText: "#7f1d1d",
+  },
+  edgeDimLine: "#94a3b8",
+};
 
-function resolvePalette(el: HTMLElement | null, resolvedTheme: ResolvedTheme): Palette {
-  const isDark = resolvedTheme === "dark";
-  const suf = isDark ? "dark" : "light";
-  return {
-    isDark,
-    surface: readCssVar(el, `--surface-${suf}`, isDark ? "#17181b" : "#ffffff"),
-    surfaceAlt: readCssVar(el, `--surface-alt-${suf}`, isDark ? "#1f2125" : "#f3f3f0"),
-    text: readCssVar(el, `--text-${suf}`, isDark ? "#eceef1" : "#161618"),
-    muted: readCssVar(el, `--text-muted-${suf}`, isDark ? "#949aa4" : "#5c5c63"),
-    border: readCssVar(el, `--border-${suf}`, isDark ? "#2a2d33" : "#e5e5e0"),
-    borderStrong: readCssVar(el, `--border-strong-${suf}`, isDark ? "#4a505c" : "#b8b8b0"),
-    brand: readCssVar(el, `--brand-${suf}`, isDark ? "#a78bfa" : "#6d28d9"),
-    brandSoft: readCssVar(el, `--brand-soft-${suf}`, isDark ? "#22193d" : "#f5f3ff"),
-    brandOn: readCssVar(el, `--brand-on-${suf}`, isDark ? "#120b24" : "#ffffff"),
-    ok: readCssVar(el, `--ok-${suf}`, isDark ? "#4ade80" : "#15803d"),
-    okSoft: readCssVar(el, `--ok-soft-${suf}`, isDark ? "#12281c" : "#f0fdf4"),
-    okOn: isDark ? "#052010" : "#ffffff",
-    warn: readCssVar(el, `--warn-${suf}`, isDark ? "#fbbf24" : "#b45309"),
-    warnSoft: readCssVar(el, `--warn-soft-${suf}`, isDark ? "#2a2210" : "#fefce8"),
-    warnOn: "#140f04",
-    err: readCssVar(el, `--err-${suf}`, isDark ? "#f87171" : "#b91c1c"),
-    errSoft: readCssVar(el, `--err-soft-${suf}`, isDark ? "#2e1517" : "#fef2f2"),
-    errOn: isDark ? "#260809" : "#ffffff",
-  };
+const DARK_CY_PALETTE: Palette = {
+  isDark: true,
+  idle: { bg: "#1e2636", border: "#64748b", text: "#f1f5f9" },
+  brand: { bg: "#3b2273", border: "#a78bfa", text: "#ede9fe" },
+  brandSolid: { bg: "#8b5cf6", border: "#c4b5fd", text: "#ffffff", glow: "#8b5cf6" },
+  current: { bg: "#f59e0b", border: "#b45309", text: "#0f172a", glow: "#f59e0b" },
+  warn: { bg: "#78350f", border: "#fbbf24", text: "#fef3c7" },
+  ok: { bg: "#14532d", border: "#4ade80", text: "#dcfce7" },
+  okSolid: { bg: "#16a34a", border: "#4ade80", text: "#ffffff" },
+  err: { bg: "#7f1d1d", border: "#f87171", text: "#fee2e2" },
+  errSolid: { bg: "#dc2626", border: "#f87171", text: "#ffffff" },
+  black: { bg: "#334155", border: "#94a3b8", text: "#e2e8f0" },
+  edgeIdle: {
+    line: "#64748b",
+    pillBg: "#141923",
+    pillBorder: "#64748b",
+    pillText: "#f1f5f9",
+  },
+  edgeActive: {
+    line: "#f59e0b",
+    pillBg: "#451a03",
+    pillBorder: "#fbbf24",
+    pillText: "#fef3c7",
+  },
+  edgeOk: {
+    line: "#22c55e",
+    pillBg: "#052e16",
+    pillBorder: "#4ade80",
+    pillText: "#dcfce7",
+  },
+  edgeBrand: {
+    line: "#8b5cf6",
+    pillBg: "#2e1d5c",
+    pillBorder: "#a78bfa",
+    pillText: "#ede9fe",
+  },
+  edgeErr: {
+    line: "#ef4444",
+    pillBg: "#450a0a",
+    pillBorder: "#f87171",
+    pillText: "#fee2e2",
+  },
+  edgeDimLine: "#475569",
+};
+
+function resolvePalette(resolvedTheme: ResolvedTheme): Palette {
+  return resolvedTheme === "dark" ? DARK_CY_PALETTE : LIGHT_CY_PALETTE;
 }
 
 const AUTO_FIT_PADDING = 76;
@@ -130,11 +203,11 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
         width: 48,
         height: 48,
         shape: "ellipse",
-        "background-color": p.surface,
+        "background-color": p.idle.bg,
         "border-width": 2.5,
-        "border-color": p.borderStrong,
+        "border-color": p.idle.border,
         label: "data(label)",
-        color: p.text,
+        color: p.idle.text,
         "font-family": '"Inter", "Be Vietnam Pro", system-ui, sans-serif',
         "font-size": 16,
         "font-weight": 700,
@@ -149,124 +222,130 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
     {
       selector: 'node[state = "current"]',
       style: {
-        "background-color": p.warn,
-        "border-color": p.warn,
-        "border-width": 3.2,
-        color: p.warnOn,
-        "overlay-color": p.warn,
-        "overlay-padding": 8,
-        "overlay-opacity": 0.24,
+        "background-color": p.current.bg,
+        "border-color": p.current.border,
+        "border-width": 3.5,
+        color: p.current.text,
+        "font-weight": 800,
+        "overlay-color": p.current.glow,
+        "overlay-padding": 9,
+        "overlay-opacity": 0.32,
         "z-index": 30,
       },
     },
     {
       selector: 'node[state = "selected"]',
       style: {
-        "background-color": p.brand,
-        "border-color": p.brand,
-        "border-width": 3.2,
-        color: p.brandOn,
-        "overlay-color": p.brand,
-        "overlay-padding": 8,
-        "overlay-opacity": 0.25,
+        "background-color": p.brandSolid.bg,
+        "border-color": p.brandSolid.border,
+        "border-width": 3.4,
+        color: p.brandSolid.text,
+        "font-weight": 800,
+        "overlay-color": p.brandSolid.glow,
+        "overlay-padding": 10,
+        "overlay-opacity": 0.34,
         "z-index": 30,
       },
     },
     {
       selector: 'node[state = "queued"], node[state = "brand"]',
       style: {
-        "background-color": p.brandSoft,
-        "border-color": p.brand,
-        "border-width": 2.8,
-        color: p.brand,
+        "background-color": p.brand.bg,
+        "border-color": p.brand.border,
+        "border-width": 3.2,
+        color: p.brand.text,
       },
     },
     {
       selector: 'node[state = "brand-solid"]',
       style: {
-        "background-color": p.brand,
-        "border-color": p.brand,
-        "border-width": 2.8,
-        color: p.brandOn,
+        "background-color": p.brandSolid.bg,
+        "border-color": p.brandSolid.border,
+        "border-width": 3.2,
+        color: p.brandSolid.text,
+        "overlay-color": p.brandSolid.glow,
+        "overlay-padding": 6,
+        "overlay-opacity": 0.22,
+        "z-index": 15,
       },
     },
     {
-      selector: 'node[state = "ok"]',
+      selector: 'node[state = "ok"], node[state = "visited"], node[state = "blue"]',
       style: {
-        "background-color": p.okSoft,
-        "border-color": p.ok,
-        "border-width": 2.8,
-        color: p.ok,
+        "background-color": p.ok.bg,
+        "border-color": p.ok.border,
+        "border-width": 3.2,
+        color: p.ok.text,
       },
     },
     {
       selector: 'node[state = "ok-solid"]',
       style: {
-        "background-color": p.ok,
-        "border-color": p.ok,
-        "border-width": 2.8,
-        color: p.okOn,
+        "background-color": p.okSolid.bg,
+        "border-color": p.okSolid.border,
+        "border-width": 3.2,
+        color: p.okSolid.text,
       },
     },
     {
-      selector: 'node[state = "warn"]',
+      selector: 'node[state = "warn"], node[state = "gray"]',
       style: {
-        "background-color": p.warnSoft,
-        "border-color": p.warn,
-        "border-width": 2.8,
-        color: p.warn,
+        "background-color": p.warn.bg,
+        "border-color": p.warn.border,
+        "border-width": 3.2,
+        color: p.warn.text,
       },
     },
     {
-      selector: 'node[state = "err"]',
+      selector: 'node[state = "err"], node[state = "red"]',
       style: {
-        "background-color": p.errSoft,
-        "border-color": p.err,
-        "border-width": 2.8,
-        color: p.err,
+        "background-color": p.err.bg,
+        "border-color": p.err.border,
+        "border-width": 3.2,
+        color: p.err.text,
       },
     },
     {
       selector: 'node[state = "err-solid"]',
       style: {
-        "background-color": p.err,
-        "border-color": p.err,
-        "border-width": 2.8,
-        color: p.errOn,
+        "background-color": p.errSolid.bg,
+        "border-color": p.errSolid.border,
+        "border-width": 3.2,
+        color: p.errSolid.text,
       },
     },
     {
       selector: 'node[state = "black"]',
       style: {
-        "background-color": p.surfaceAlt,
-        "border-color": p.muted,
-        "border-width": 2.5,
-        color: p.muted,
+        "background-color": p.black.bg,
+        "border-color": p.black.border,
+        "border-width": 3,
+        color: p.black.text,
       },
     },
     {
       selector: "edge",
       style: {
-        width: 2.5,
-        "line-color": p.borderStrong,
-        "target-arrow-color": p.borderStrong,
+        width: 2.6,
+        "line-color": p.edgeIdle.line,
+        "target-arrow-color": p.edgeIdle.line,
         "target-arrow-shape": "none",
-        "arrow-scale": 1.2,
+        "arrow-scale": 1.3,
         "curve-style": "bezier",
         "control-point-step-size": 44,
         "loop-direction": "0deg",
         "loop-sweep": "-58deg",
         "font-family": '"JetBrains Mono", ui-monospace, monospace',
-        "font-size": 13,
+        "font-size": 13.5,
         "font-weight": 700,
-        color: p.text,
-        "text-background-color": p.surface,
-        "text-background-opacity": 0.98,
+        color: p.edgeIdle.pillText,
+        "text-background-color": p.edgeIdle.pillBg,
+        "text-background-opacity": 1,
         "text-background-shape": "roundrectangle",
         "text-background-padding": "5px",
-        "text-border-width": 1.25,
+        "text-border-width": 1.6,
         "text-border-opacity": 1,
-        "text-border-color": p.borderStrong,
+        "text-border-color": p.edgeIdle.pillBorder,
         "overlay-opacity": 0,
         "transition-property": "line-color, target-arrow-color, width, opacity",
         "transition-duration": 140,
@@ -302,59 +381,59 @@ function buildCytoscapeStyle(p: Palette): (StylesheetStyle | StylesheetCSS)[] {
     {
       selector: 'edge[state = "active"]',
       style: {
-        width: 3.8,
-        "line-color": p.warn,
-        "target-arrow-color": p.warn,
-        color: p.warn,
-        "text-background-color": p.warnSoft,
-        "text-border-color": p.warn,
+        width: 4.2,
+        "line-color": p.edgeActive.line,
+        "target-arrow-color": p.edgeActive.line,
+        color: p.edgeActive.pillText,
+        "text-background-color": p.edgeActive.pillBg,
+        "text-border-color": p.edgeActive.pillBorder,
         "z-index": 20,
       },
     },
     {
       selector: 'edge[state = "tree"], edge[state = "ok"]',
       style: {
-        width: 3.5,
-        "line-color": p.ok,
-        "target-arrow-color": p.ok,
-        color: p.ok,
-        "text-background-color": p.okSoft,
-        "text-border-color": p.ok,
+        width: 3.8,
+        "line-color": p.edgeOk.line,
+        "target-arrow-color": p.edgeOk.line,
+        color: p.edgeOk.pillText,
+        "text-background-color": p.edgeOk.pillBg,
+        "text-border-color": p.edgeOk.pillBorder,
         "z-index": 15,
       },
     },
     {
       selector: 'edge[state = "brand"]',
       style: {
-        width: 3.1,
-        "line-color": p.brand,
-        "target-arrow-color": p.brand,
-        color: p.brand,
-        "text-background-color": p.brandSoft,
-        "text-border-color": p.brand,
+        width: 3.6,
+        "line-color": p.edgeBrand.line,
+        "target-arrow-color": p.edgeBrand.line,
+        color: p.edgeBrand.pillText,
+        "text-background-color": p.edgeBrand.pillBg,
+        "text-border-color": p.edgeBrand.pillBorder,
         "z-index": 10,
       },
     },
     {
       selector: 'edge[state = "err"]',
       style: {
-        width: 3.5,
-        "line-color": p.err,
-        "target-arrow-color": p.err,
-        color: p.err,
-        "text-background-color": p.errSoft,
-        "text-border-color": p.err,
+        width: 3.8,
+        "line-color": p.edgeErr.line,
+        "target-arrow-color": p.edgeErr.line,
+        color: p.edgeErr.pillText,
+        "text-background-color": p.edgeErr.pillBg,
+        "text-border-color": p.edgeErr.pillBorder,
         "z-index": 25,
       },
     },
     {
       selector: 'edge[state = "dim"]',
       style: {
-        width: 1.8,
-        "line-color": p.borderStrong,
-        "target-arrow-color": p.borderStrong,
+        width: 2,
+        "line-color": p.edgeDimLine,
+        "target-arrow-color": p.edgeDimLine,
         "line-style": "dashed",
-        opacity: 0.45,
+        opacity: 0.48,
       },
     },
   ];
@@ -431,15 +510,15 @@ function toElementDefs(nodes: GraphNodeSnapshot[], edges: GraphEdgeSnapshot[], d
 function badgeToneClasses(tone: ToneKind | undefined): string {
   switch (tone) {
     case "brand":
-      return "bg-[color-mix(in_srgb,var(--brand-soft)_88%,var(--surface))] text-[var(--brand)] border-[color-mix(in_srgb,var(--brand)_42%,var(--border))]";
+      return "bg-[var(--brand-soft)] text-[var(--brand)] border-[var(--brand)]";
     case "ok":
-      return "bg-[color-mix(in_srgb,var(--ok-soft)_88%,var(--surface))] text-[var(--ok)] border-[color-mix(in_srgb,var(--ok)_42%,var(--border))]";
+      return "bg-[var(--ok-soft)] text-[var(--ok)] border-[var(--ok)]";
     case "warn":
-      return "bg-[color-mix(in_srgb,var(--warn-soft)_90%,var(--surface))] text-[var(--warn)] border-[color-mix(in_srgb,var(--warn)_48%,var(--border))]";
+      return "bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn)]";
     case "err":
-      return "bg-[color-mix(in_srgb,var(--err-soft)_90%,var(--surface))] text-[var(--err)] border-[color-mix(in_srgb,var(--err)_45%,var(--border))]";
+      return "bg-[var(--err-soft)] text-[var(--err)] border-[var(--err)]";
     default:
-      return "bg-[color-mix(in_srgb,var(--surface)_96%,transparent)] text-[var(--text-muted)] border-[var(--border-strong)]";
+      return "bg-[var(--surface)] text-[var(--text)] border-[var(--border-strong)]";
   }
 }
 
@@ -513,7 +592,7 @@ export function CytoscapeCanvas({
     const container = containerRef.current;
     if (!container) return;
 
-    const palette = resolvePalette(container, resolvedTheme);
+    const palette = resolvePalette(resolvedTheme);
     const cy = cytoscape({
       container,
       elements: [],
@@ -569,9 +648,8 @@ export function CytoscapeCanvas({
   // 2. Sync Light / Dark theme stylesheet live
   useEffect(() => {
     const cy = cyRef.current;
-    const container = containerRef.current;
-    if (!cy || cy.destroyed() || !container) return;
-    const palette = resolvePalette(container, resolvedTheme);
+    if (!cy || cy.destroyed()) return;
+    const palette = resolvePalette(resolvedTheme);
     cy.style(buildCytoscapeStyle(palette));
   }, [resolvedTheme]);
 
@@ -725,13 +803,13 @@ export function CytoscapeCanvas({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {stageHeaderRight}
-          <label className="inline-flex items-center gap-1 text-[var(--text-muted)]">
+          <label className="inline-flex items-center gap-1 text-[var(--text)]">
             <span className="sr-only">Bố cục đồ thị</span>
             <select
               aria-label="Chọn bố cục đồ thị"
               value={layoutName}
               onChange={(e) => onLayoutChange(e.target.value as GraphLayoutName)}
-              className="h-8 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-[13px] text-[var(--text)]"
+              className="h-8 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-[13px] font-medium text-[var(--text)] shadow-2xs"
             >
               {LAYOUT_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -740,11 +818,11 @@ export function CytoscapeCanvas({
               ))}
             </select>
           </label>
-          <div className="inline-flex items-center overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--surface)]">
+          <div className="inline-flex items-center overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xs">
             <button
               type="button"
               onClick={() => handleZoom(1.18)}
-              className="inline-flex h-8 w-8 items-center justify-center text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-alt)] hover:text-[var(--text)] cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center text-[var(--text)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
               title="Phóng to"
               aria-label="Phóng to"
             >
@@ -753,7 +831,7 @@ export function CytoscapeCanvas({
             <button
               type="button"
               onClick={() => handleZoom(0.84)}
-              className="inline-flex h-8 w-8 items-center justify-center border-l border-[var(--border)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-alt)] hover:text-[var(--text)] cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center border-l border-[var(--border)] text-[var(--text)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
               title="Thu nhỏ"
               aria-label="Thu nhỏ"
             >
@@ -762,7 +840,7 @@ export function CytoscapeCanvas({
             <button
               type="button"
               onClick={handleFit}
-              className="inline-flex h-8 w-8 items-center justify-center border-l border-[var(--border)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-alt)] hover:text-[var(--text)] cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center border-l border-[var(--border)] text-[var(--text)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
               title="Vừa khung"
               aria-label="Vừa khung"
             >
@@ -771,7 +849,7 @@ export function CytoscapeCanvas({
             <button
               type="button"
               onClick={handleResetLayout}
-              className="inline-flex h-8 w-8 items-center justify-center border-l border-[var(--border)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-alt)] hover:text-[var(--text)] cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center border-l border-[var(--border)] text-[var(--text)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
               title="Đặt lại vị trí đỉnh"
               aria-label="Đặt lại vị trí đỉnh"
             >
@@ -783,10 +861,10 @@ export function CytoscapeCanvas({
               type="button"
               onClick={onToggleFullscreen}
               aria-pressed={isFullscreen}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors cursor-pointer ${
+              className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-semibold transition-colors cursor-pointer ${
                 isFullscreen
-                  ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
-                  : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--brand)] hover:bg-[var(--surface-alt)]"
+                  ? "border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-on)] shadow-sm"
+                  : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] shadow-2xs hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
               }`}
               title={isFullscreen ? "Thu gọn khỏi toàn màn hình (Esc)" : "Mở rộng toàn màn hình"}
             >
@@ -813,7 +891,7 @@ export function CytoscapeCanvas({
         }`}
         style={{
           backgroundImage:
-            "radial-gradient(color-mix(in srgb, var(--border-strong) 38%, transparent) 1px, transparent 1px)",
+            "radial-gradient(color-mix(in srgb, var(--border-strong) 45%, transparent) 1.1px, transparent 1.1px)",
           backgroundSize: "22px 22px",
         }}
       >
@@ -825,21 +903,21 @@ export function CytoscapeCanvas({
 
         {/* Min-Cut (S, T) Overlay Chip Bar */}
         {cutOverlay && (
-          <div className="pointer-events-none absolute inset-x-3.5 top-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[color-mix(in_srgb,var(--err)_40%,var(--border))] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-3.5 py-2 text-[13px] shadow-sm backdrop-blur-xs">
+          <div className="pointer-events-none absolute inset-x-3.5 top-3 flex flex-wrap items-center justify-between gap-2 rounded-md border-[1.5px] border-[var(--err)] bg-[var(--surface)] px-3.5 py-2 text-[13px] shadow-md">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-[var(--brand)]">
+              <span className="font-bold text-[var(--brand)]">
                 S = {"{"}
                 {cutOverlay.sNodes.join(", ")}
                 {"}"}
               </span>
               <span className="text-[var(--border-strong)]">|</span>
-              <span className="font-semibold text-[var(--err)]">
+              <span className="font-bold text-[var(--err)]">
                 T = {"{"}
                 {cutOverlay.tNodes.join(", ")}
                 {"}"}
               </span>
             </div>
-            <div className="font-mono font-semibold text-[var(--err)]">
+            <div className="font-mono font-bold text-[var(--err)]">
               Min-Cut C(S, T) = {cutOverlay.cutCapacity}
               {cutOverlay.cutEdges.length > 0 ? ` · ${cutOverlay.cutEdges.join(" ")}` : ""}
             </div>
@@ -852,7 +930,7 @@ export function CytoscapeCanvas({
             <div key={b.id}>
               {b.topBadge && (
                 <div
-                  className={`absolute -translate-x-1/2 -translate-y-full rounded-md border px-2 py-0.5 font-mono text-[12px] font-semibold leading-tight tracking-tight whitespace-nowrap shadow-sm backdrop-blur-[2px] ${badgeToneClasses(b.topTone)}`}
+                  className={`absolute -translate-x-1/2 -translate-y-full rounded-md border-[1.5px] px-2 py-0.5 font-mono text-[12px] font-bold leading-tight tracking-tight whitespace-nowrap shadow-sm ${badgeToneClasses(b.topTone)}`}
                   style={{ left: b.x, top: b.y - b.halfH - 8 }}
                 >
                   {b.topBadge}
@@ -860,7 +938,7 @@ export function CytoscapeCanvas({
               )}
               {b.botBadge && (
                 <div
-                  className={`absolute -translate-x-1/2 rounded-md border px-2 py-0.5 font-mono text-[12px] font-semibold leading-tight tracking-tight whitespace-nowrap shadow-sm backdrop-blur-[2px] ${badgeToneClasses(b.botTone)}`}
+                  className={`absolute -translate-x-1/2 rounded-md border-[1.5px] px-2 py-0.5 font-mono text-[12px] font-bold leading-tight tracking-tight whitespace-nowrap shadow-sm ${badgeToneClasses(b.botTone)}`}
                   style={{ left: b.x, top: b.y + b.halfH + 8 }}
                 >
                   {b.botBadge}

@@ -22,7 +22,6 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   // ==================== PROGRESS STORAGE (SYNCED WITH UNITU HOME.JS) ====================
-  // home.js reads: parsed.qa[id] === "mastered" and parsed.mcq[id].mastered === true
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -102,7 +101,7 @@
     return `sec-${base || "muc"}-${idx}`;
   }
 
-  // ==================== SAFE MARKDOWN + KATEX ENGINE ====================
+  // ==================== SAFE MARKDOWN + KATEX + CLEAN FLOW DIAGRAMS ====================
   const katexCache = new Map();
 
   function renderKatex(tex, displayMode) {
@@ -132,6 +131,61 @@
     return html;
   }
 
+  function renderMermaidAsCleanHTML(code) {
+    // 1. Kronecker–Capelli / Gauss decision flow (Bài 1.3)
+    if (code.includes("Kronecker") || (code.includes("r(A)") && code.includes("Khử Gauss"))) {
+      return `
+        <div class="flow-diagram" role="figure" aria-label="Sơ đồ biện luận nghiệm hệ phương trình tuyến tính">
+          <div class="flow-step">1. Lập ma trận mở rộng ${renderKatex("A^* = [A \\mid b]", false)} (${renderKatex("m", false)} phương trình, ${renderKatex("n", false)} ẩn)</div>
+          <div class="flow-arrow" aria-hidden="true">↓</div>
+          <div class="flow-step">2. Khử Gauss (chỉ biến đổi hàng) về dạng bậc thang ${renderKatex("[S \\mid c]", false)} → so sánh ${renderKatex("r(A)", false)} và ${renderKatex("r(A^*)", false)}</div>
+          <div class="flow-branches">
+            <div class="flow-branch">
+              <div class="flow-branch-cond">${renderKatex("r(A) < r(A^*)", false)} · có hàng ${renderKatex("[0\\dots 0 \\mid \\alpha\\neq 0]", false)}</div>
+              <div class="flow-branch-out">Hệ VÔ NGHIỆM (${renderKatex("b \\notin C(A)", false)})</div>
+            </div>
+            <div class="flow-branch">
+              <div class="flow-branch-cond">${renderKatex("r(A) = r(A^*) = r", false)} · ${renderKatex("b \\in C(A)", false)}</div>
+              <div class="flow-branch-out">Hệ CÓ NGHIỆM — so sánh ${renderKatex("r", false)} với số ẩn ${renderKatex("n", false)}</div>
+              <div class="flow-branch-sub">
+                <div><strong>${renderKatex("r = n", false)}:</strong> Nghiệm duy nhất (không có ẩn tự do)</div>
+                <div><strong>${renderKatex("r < n", false)}:</strong> Vô số nghiệm phụ thuộc ${renderKatex("n - r", false)} tham số (${renderKatex("x = x_p + x_h", false)})</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 2. Gilbert Strang Four Fundamental Subspaces (Bài 2.1)
+    if (code.includes("RowA") && code.includes("ColA")) {
+      return `
+        <div class="flow-diagram" role="figure" aria-label="Bức tranh 4 không gian cơ bản của ma trận A">
+          <div class="subspace-grid">
+            <div class="subspace-col">
+              <div class="subspace-col-title">Không gian nguồn ${renderKatex("\\mathbb{R}^n", false)} (tổng số chiều = ${renderKatex("n", false)})</div>
+              <div class="subspace-box"><strong>Không gian hàng ${renderKatex("C(A^T)", false)}</strong><br><span class="muted-text">${renderKatex("\\dim = r", false)} · mọi ${renderKatex("A^T y", false)}</span></div>
+              <div class="subspace-ortho">⊥ Trực giao 90° · ${renderKatex("r + (n-r) = n", false)}</div>
+              <div class="subspace-box"><strong>Không gian triệt ${renderKatex("N(A)", false)}</strong><br><span class="muted-text">${renderKatex("\\dim = n - r", false)} · nghiệm ${renderKatex("Ax = 0", false)}</span></div>
+            </div>
+            <div class="subspace-mid">
+              <div>Nhân ${renderKatex("A", false)} (song ánh 1–1)<br>────→</div>
+              <div>Nhân ${renderKatex("A", false)} (ép về ${renderKatex("0", false)})<br>────→</div>
+            </div>
+            <div class="subspace-col">
+              <div class="subspace-col-title">Không gian đích ${renderKatex("\\mathbb{R}^m", false)} (tổng số chiều = ${renderKatex("m", false)})</div>
+              <div class="subspace-box"><strong>Không gian cột ${renderKatex("C(A)", false)}</strong><br><span class="muted-text">${renderKatex("\\dim = r", false)} · mọi ${renderKatex("Ax", false)}</span></div>
+              <div class="subspace-ortho">⊥ Trực giao 90° · ${renderKatex("r + (m-r) = m", false)}</div>
+              <div class="subspace-box"><strong>Không gian triệt trái ${renderKatex("N(A^T)", false)}</strong><br><span class="muted-text">${renderKatex("\\dim = m - r", false)} · nghiệm ${renderKatex("A^T y = 0", false)}</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `<pre tabindex="0"><code>${escapeHTML(code.trimEnd())}</code></pre>`;
+  }
+
   function mapInternalLink(href) {
     if (!href) return null;
     if (/^https?:\/\//i.test(href)) return { external: true, href };
@@ -158,23 +212,12 @@
     };
 
     let s = String(rawText ?? "");
-
-    // 1. Protect inline code `...` first
     s = s.replace(/`([^`\n]+)`/g, (_, code) => stash(`<code>${escapeHTML(code)}</code>`));
-
-    // 2. Protect escaped dollar \$
     s = s.replace(/\\\$/g, () => stash("$"));
-
-    // 3. Protect display math $$...$$ inside inline strings
     s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => stash(renderKatex(tex.trim(), true)));
-
-    // 4. Protect inline math $...$
     s = s.replace(/\$([^\n$]+?)\$/g, (_, tex) => stash(renderKatex(tex.trim(), false)));
-
-    // 5. Escape HTML on remaining plain text
     s = escapeHTML(s);
 
-    // 6. Links [label](href)
     s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
       const mapped = mapInternalLink(href.trim());
       if (mapped?.external) {
@@ -192,12 +235,9 @@
       return `<strong>${label}</strong>`;
     });
 
-    // 7. Bold, italic, strikethrough
     s = s.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, "<em>$1</em>");
     s = s.replace(/~~([^~\n]+?)~~/g, "<del>$1</del>");
-
-    // 8. Restore stashed HTML tokens (loop once in case nested)
     s = s.replace(/\u0000T(\d+)\u0000/g, (_, idx) => tokens[Number(idx)] ?? "");
     return s;
   }
@@ -213,7 +253,6 @@
 
     let src = String(md ?? "").replace(/\r\n/g, "\n");
 
-    // A. Protect inline <details><summary>...</summary>...</details> blocks recursively
     src = src.replace(
       /<details[^>]*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi,
       (_, sumText, innerMd) => {
@@ -225,13 +264,14 @@
       }
     );
 
-    // B. Protect fenced code blocks ```...```
     src = src.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+      if (lang.toLowerCase() === "mermaid") {
+        return stashBlock(renderMermaidAsCleanHTML(code));
+      }
       const cls = lang ? ` class="language-${escapeHTML(lang)}"` : "";
       return stashBlock(`<pre tabindex="0"><code${cls}>${escapeHTML(code.trimEnd())}</code></pre>`);
     });
 
-    // C. Line-by-line block parser (handles > callouts BEFORE display $$ so math inside callouts stays clean!)
     const lines = src.split("\n");
     const out = [];
     let i = 0;
@@ -267,7 +307,6 @@
         continue;
       }
 
-      // Stashed block placeholder
       const bm = trimmed.match(/^\u0000B(\d+)\u0000$/);
       if (bm) {
         out.push(blockTokens[Number(bm[1])] || "");
@@ -275,7 +314,6 @@
         continue;
       }
 
-      // Display math block $$...$$ (single-line or multi-line)
       if (trimmed.startsWith("$$")) {
         if (trimmed.length > 4 && trimmed.endsWith("$$")) {
           out.push(renderKatex(trimmed.slice(2, -2).trim(), true));
@@ -299,14 +337,12 @@
         continue;
       }
 
-      // Horizontal rule
       if (/^(?:---+|\*\*\*+|___+)$/.test(trimmed)) {
         out.push("<hr>");
         i++;
         continue;
       }
 
-      // Headings ##, ###, ####
       const hm = line.match(/^(#{2,4})\s+(.*)$/);
       if (hm) {
         const level = hm[1].length;
@@ -321,7 +357,6 @@
         continue;
       }
 
-      // Callout / Blockquote (> ...)
       if (trimmed.startsWith(">")) {
         const qLines = [];
         while (i < lines.length && lines[i].trim().startsWith(">")) {
@@ -334,9 +369,9 @@
           const kind = cm[1].toLowerCase();
           const labelMap = {
             note: "Ghi chú",
-            tip: "Mẹo hay",
-            important: "Quan trọng",
-            warning: "Cảnh báo / Errata",
+            tip: "Mẹo giải nhanh",
+            important: "Lưu ý quan trọng",
+            warning: "Cảnh báo / Đính chính sách gốc",
             caution: "Chú ý đặc biệt"
           };
           const rest = (cm[2] ? [cm[2]] : []).concat(qLines.slice(1)).join("\n").trim();
@@ -351,7 +386,6 @@
         continue;
       }
 
-      // GFM Table
       if (line.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
         const headers = splitTableRow(line);
         i += 2;
@@ -368,7 +402,6 @@
         continue;
       }
 
-      // Unordered list (- or *) — stops cleanly before standalone $$ display math
       if (/^\s*[-*+]\s+/.test(line)) {
         const items = [];
         while (
@@ -387,7 +420,6 @@
         continue;
       }
 
-      // Ordered list (1. 2. ...) — stops cleanly before standalone $$ display math
       if (/^\s*\d+\.\s+/.test(line)) {
         const items = [];
         while (
@@ -406,7 +438,6 @@
         continue;
       }
 
-      // Paragraph (collect consecutive non-special lines)
       const pLines = [];
       while (
         i < lines.length &&
@@ -435,11 +466,11 @@
 
   // ==================== VIEW ROUTING ====================
   const VIEW_TITLES = {
-    dashboard: "Ôn tập tự luận Đại số tuyến tính & Hình học (TN012)",
-    lessons: "Giáo trình tự học 13 bài (CTU + Gilbert Strang)",
-    exercises: "Kho 42 bài tập tự luận giải chi tiết theo 4 chương",
-    exams: "Đề mẫu Tự luận Cuối kỳ TN012 (Bấm giờ viết giấy)",
-    handbook: "Sổ tay Công thức, Thuật toán & Đính chính Errata CTU"
+    dashboard: "Tổng quan · TN012 Đại số tuyến tính & Hình học",
+    lessons: "Bài học · TN012 Đại số tuyến tính & Hình học",
+    exercises: "Bài tập tự luận · TN012 Đại số tuyến tính & Hình học",
+    exams: "Đề mẫu tự luận · TN012 Đại số tuyến tính & Hình học",
+    handbook: "Sổ tay & Tra cứu · TN012 Đại số tuyến tính & Hình học"
   };
 
   let currentView = "dashboard";
@@ -473,40 +504,30 @@
     if (focusHeading) heading.focus();
   }
 
-  // ==================== GLOBAL PROGRESS SYNC ====================
+  // ==================== GLOBAL PROGRESS ====================
   function updateGlobalProgressUI() {
     const lessonsDone = LESSONS.filter((l) => isLessonMastered(l.id)).length;
     const exDone = EXERCISES.filter((e) => getExState(e.id).mastered).length;
     const exReview = EXERCISES.filter((e) => getExState(e.id).review).length;
-    const exStar = EXERCISES.filter((e) => getExState(e.id).starred).length;
     const totalDone = lessonsDone + exDone;
     const totalPct = TOTAL_ITEMS ? Math.round((totalDone / TOTAL_ITEMS) * 100) : 0;
-    const lessonPct = TOTAL_LESSONS ? Math.round((lessonsDone / TOTAL_LESSONS) * 100) : 0;
-    const exPct = TOTAL_EXERCISES ? Math.round((exDone / TOTAL_EXERCISES) * 100) : 0;
 
     $("#header-progress-text").textContent = `${totalDone}/${TOTAL_ITEMS}`;
     $("#header-readiness").setAttribute("aria-label", `${totalDone} trên ${TOTAL_ITEMS} mục đã nắm`);
-
-    $("#dash-lessons-stat").textContent = `${lessonsDone} / ${TOTAL_LESSONS} đã nắm (${lessonPct}%)`;
-    $("#dash-lessons-progress").value = lessonsDone;
-    $("#dash-lessons-progress").max = TOTAL_LESSONS;
-
-    $("#dash-ex-stat").textContent = `${exDone} / ${TOTAL_EXERCISES} tự giải được (${exPct}%)`;
-    $("#dash-ex-progress").value = exDone;
-    $("#dash-ex-progress").max = TOTAL_EXERCISES;
-
     $("#metric-mastered").textContent = `${totalPct}%`;
-    $("#metric-lessons-done").textContent = `${lessonsDone}/${TOTAL_LESSONS}`;
-    $("#metric-review").textContent = String(exReview);
-    $("#metric-starred").textContent = String(exStar);
+    $("#dash-total-progress").value = totalDone;
+    $("#dash-total-progress").max = TOTAL_ITEMS;
+    $("#dash-lessons-stat").textContent = `${lessonsDone}/${TOTAL_LESSONS} bài học`;
+    $("#dash-ex-stat").textContent = `${exDone}/${TOTAL_EXERCISES} tự luận`;
+    $("#metric-review-inline").textContent = `${exReview} còn vướng`;
     $("#lessons-sidebar-count").textContent = `${lessonsDone}/${TOTAL_LESSONS}`;
   }
 
-  // ==================== VIEW 1: DASHBOARD ====================
+  // ==================== VIEW 1: OVERVIEW ====================
   function renderDashboard() {
     updateGlobalProgressUI();
-    const grid = $("#dashboard-chapters");
-    grid.innerHTML = (META.chapters || [])
+    const container = $("#dashboard-chapters");
+    container.innerHTML = (META.chapters || [])
       .map((ch) => {
         const chLessons = LESSONS.filter((l) => l.chapter === ch.id);
         const chEx = EXERCISES.filter((e) => e.chapter === ch.id);
@@ -514,41 +535,36 @@
         const eDone = chEx.filter((e) => getExState(e.id).mastered).length;
         const total = chLessons.length + chEx.length;
         const done = lDone + eDone;
-        const pct = total ? Math.round((done / total) * 100) : 0;
         const firstLessonId = chLessons[0]?.id || "l-00";
 
         return `
-          <article class="chapter-card">
-            <div class="chapter-card-top">
-              <span class="tag tag-primary">${escapeHTML(ch.short)}</span>
-              <span class="tag ${pct === 100 ? "tag-mastered" : "tag-subtle"}">${pct}%</span>
+          <div class="chapter-row">
+            <span class="chapter-row-num">${escapeHTML(ch.short)}</span>
+            <div class="chapter-row-main">
+              <h4 class="chapter-row-title">${escapeHTML(ch.title)}</h4>
+              <div class="chapter-row-meta">
+                <span>Lý thuyết ${lDone}/${chLessons.length}</span>
+                <span>Tự luận ${eDone}/${chEx.length}</span>
+                <progress class="chapter-row-bar" value="${done}" max="${total}" aria-label="Tiến độ ${escapeHTML(ch.short)}"></progress>
+              </div>
             </div>
-            <h3>${escapeHTML(ch.title)}</h3>
-            <div class="chapter-card-stats">
-              <span>Bài học: <strong>${lDone}/${chLessons.length}</strong></span>
-              <span>Tự luận: <strong>${eDone}/${chEx.length}</strong></span>
+            <div class="chapter-row-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-open-lesson="${firstLessonId}">Đọc bài</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-open-ex-ch="${ch.id}">Bài tập (${chEx.length})</button>
             </div>
-            <progress value="${done}" max="${total}" aria-label="Tiến độ ${escapeHTML(ch.short)}"></progress>
-            <div class="chapter-card-actions">
-              <button type="button" class="btn btn-primary btn-sm" data-open-lesson="${firstLessonId}">Học lý thuyết</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-open-ex-ch="${ch.id}">Làm ${chEx.length} bài tập</button>
-            </div>
-          </article>
+          </div>
         `;
       })
       .join("");
-
-    window.UniTU?.applyStaggerFallback(grid.parentElement);
   }
 
   // ==================== VIEW 2: LESSONS ====================
   function renderLessonSidebar() {
     const groups = [
       { ch: 0, label: "Mở đầu" },
-      ...(META.chapters || []).map((c) => ({ ch: c.id, label: `${c.short}` }))
+      ...(META.chapters || []).map((c) => ({ ch: c.id, label: c.short }))
     ];
-    const nav = $("#lesson-nav-list");
-    nav.innerHTML = groups
+    $("#lesson-nav-list").innerHTML = groups
       .map((g) => {
         const items = LESSONS.filter((l) => l.chapter === g.ch);
         if (!items.length) return "";
@@ -573,8 +589,7 @@
       })
       .join("");
 
-    const mobileSel = $("#lesson-mobile-select");
-    mobileSel.innerHTML = LESSONS.map(
+    $("#lesson-mobile-select").innerHTML = LESSONS.map(
       (l) =>
         `<option value="${l.id}" ${l.id === currentLessonId ? "selected" : ""}>[${l.code}] ${escapeHTML(l.title)}${isLessonMastered(l.id) ? " ✓" : ""}</option>`
     ).join("");
@@ -595,22 +610,18 @@
     const chObj = CHAPTER_MAP[lesson.chapter];
     $("#lesson-code-tag").textContent = lesson.chapter === 0 ? "Tổng quan" : `Bài ${lesson.code}`;
     $("#lesson-chapter-tag").textContent = chObj ? chObj.short : "Toàn môn TN012";
-
-    const errTag = $("#lesson-errata-tag");
-    errTag.hidden = !lesson.errataCount;
+    $("#lesson-errata-tag").hidden = !lesson.errataCount;
 
     const mastered = isLessonMastered(lesson.id);
     $("#lesson-done-badge").hidden = !mastered;
 
     const toggleBtn = $("#lesson-toggle-master-btn");
-    toggleBtn.textContent = mastered ? "✓ Đã nắm bài này (bấm để bỏ)" : "✓ Đánh dấu đã nắm bài này";
-    toggleBtn.classList.toggle("btn-secondary", mastered);
-    toggleBtn.classList.toggle("btn-primary", !mastered);
+    toggleBtn.textContent = mastered ? "Đã nắm (bấm để bỏ)" : "Đánh dấu đã nắm bài này";
 
     const goExBtn = $("#lesson-go-exercises-btn");
     if (lesson.chapter >= 1) {
       goExBtn.hidden = false;
-      goExBtn.textContent = `Làm bài tập Chương ${lesson.chapter} →`;
+      goExBtn.textContent = `Bài tập Chương ${lesson.chapter} →`;
       goExBtn.dataset.chapter = String(lesson.chapter);
     } else {
       goExBtn.hidden = true;
@@ -622,26 +633,26 @@
     const { html, toc } = renderMarkdown(lesson.content, { collectToc: true });
     $("#lesson-body").innerHTML = html;
 
-    const tocNav = $("#lesson-toc");
+    const tocRail = $("#lesson-toc");
     const tocList = $("#lesson-toc-list");
     if (toc.length >= 2) {
-      tocNav.hidden = false;
+      tocRail.hidden = false;
       tocList.innerHTML = toc
         .map((item) => `<li><a href="#${item.id}">${renderInline(item.title)}</a></li>`)
         .join("");
     } else {
-      tocNav.hidden = true;
+      tocRail.hidden = true;
     }
 
     const prevBtn = $("#lesson-prev-btn");
     const nextBtn = $("#lesson-next-btn");
     prevBtn.disabled = idx === 0;
-    prevBtn.textContent = idx > 0 ? `← ${LESSONS[idx - 1].code}` : "← Bài đầu";
+    prevBtn.textContent = idx > 0 ? `← Bài ${LESSONS[idx - 1].code}` : "← Bài đầu";
     nextBtn.disabled = idx >= LESSONS.length - 1;
-    nextBtn.textContent = idx < LESSONS.length - 1 ? `${LESSONS[idx + 1].code} →` : "Hết bài →";
+    nextBtn.textContent = idx < LESSONS.length - 1 ? `Bài ${LESSONS[idx + 1].code} →` : "Hết bài →";
   }
 
-  // ==================== VIEW 3: WRITTEN EXERCISES ====================
+  // ==================== VIEW 3: FLAT WRITTEN EXERCISES ====================
   let exFilter = { chapter: "all", level: "all", status: "all" };
 
   function renderExercisesView({ scrollToId = null } = {}) {
@@ -660,7 +671,7 @@
       return true;
     });
 
-    $("#ex-count-label").textContent = `Đang hiện ${filtered.length} / ${TOTAL_EXERCISES} bài`;
+    $("#ex-count-label").textContent = `${filtered.length}/${TOTAL_EXERCISES}`;
     const list = $("#exercises-list");
     const empty = $("#ex-empty");
 
@@ -673,31 +684,29 @@
 
     const toggleBtn = $("#ex-toggle-all-btn");
     toggleBtn.setAttribute("aria-expanded", "false");
-    toggleBtn.textContent = "Mở tất cả lời giải";
+    toggleBtn.textContent = "Mở hết lời giải";
 
     list.innerHTML = filtered
       .map((ex) => {
         const st = getExState(ex.id);
-        const lvlCls = ex.level === 2 ? "tag-primary" : ex.level === 3 ? "tag-warn" : "tag-subtle";
         return `
-          <article class="ex-card ${st.mastered ? "is-mastered" : ""} ${st.review ? "is-review" : ""}" id="ex-card-${ex.id}" data-ex-id="${ex.id}">
-            <div class="ex-card-top">
-              <div class="ex-tags">
-                <span class="tag tag-primary">Chương ${ex.chapter}</span>
-                <span class="tag ${lvlCls}">${escapeHTML(ex.levelLabel)}</span>
-                ${st.mastered ? `<span class="tag tag-mastered">✓ Tự giải được</span>` : ""}
-                ${st.review ? `<span class="tag tag-warn">↻ Còn vướng</span>` : ""}
+          <article class="ex-row" id="ex-card-${ex.id}" data-ex-id="${ex.id}">
+            <div class="ex-row-top">
+              <div class="ex-row-meta">
+                <span class="mono-code">C${ex.chapter}</span>
+                <span class="sep-dot" aria-hidden="true">·</span>
+                <span>${escapeHTML(ex.levelLabel)}</span>
               </div>
-              <div class="ex-status-btns" role="group" aria-label="Đánh giá mức độ làm bài ${ex.id}">
-                <button type="button" class="status-chip is-ok" data-ex-action="mastered" data-ex-id="${ex.id}" aria-pressed="${st.mastered}">✓ Tự giải được</button>
-                <button type="button" class="status-chip is-warn" data-ex-action="review" data-ex-id="${ex.id}" aria-pressed="${st.review}">↻ Còn vướng</button>
-                <button type="button" class="status-chip is-star" data-ex-action="starred" data-ex-id="${ex.id}" aria-pressed="${st.starred}">${st.starred ? "★ Đã lưu" : "☆ Lưu"}</button>
+              <div class="ex-status-btns" role="group" aria-label="Đánh dấu bài ${ex.id}">
+                <button type="button" class="status-chip is-ok" data-ex-action="mastered" data-ex-id="${ex.id}" aria-pressed="${st.mastered}">Đã giải</button>
+                <button type="button" class="status-chip is-warn" data-ex-action="review" data-ex-id="${ex.id}" aria-pressed="${st.review}">Còn vướng</button>
+                <button type="button" class="status-chip is-star" data-ex-action="starred" data-ex-id="${ex.id}" aria-pressed="${st.starred}">${st.starred ? "Đã lưu" : "Lưu"}</button>
               </div>
             </div>
             <h3 class="ex-title">${renderInline(ex.title)}</h3>
             <div class="md-prose">${renderMarkdown(ex.problem).html}</div>
             <details class="sol-details">
-              <summary>Xem lời giải chi tiết từng bước</summary>
+              <summary>Lời giải chi tiết</summary>
               <div class="sol-details-body md-prose">${renderMarkdown(ex.solution).html}</div>
             </details>
           </article>
@@ -713,7 +722,7 @@
     }
   }
 
-  // ==================== VIEW 4: WRITTEN SAMPLE EXAMS ====================
+  // ==================== VIEW 4: A4 SAMPLE EXAMS ====================
   let examTimer = { secondsLeft: 3600, running: false, intervalId: null };
 
   function stopExamTimer() {
@@ -723,7 +732,7 @@
     }
     examTimer.running = false;
     const btn = $("#exam-timer-start");
-    if (btn) btn.textContent = "Bắt đầu bấm giờ";
+    if (btn) btn.textContent = "Bấm giờ";
   }
 
   function resetExamTimer(minutes) {
@@ -737,7 +746,7 @@
     const btn = $("#exam-timer-start");
     if (examTimer.running) {
       stopExamTimer();
-      btn.textContent = "Tiếp tục bấm giờ";
+      btn.textContent = "Tiếp tục";
       return;
     }
     examTimer.running = true;
@@ -747,7 +756,7 @@
       $("#exam-timer-display").textContent = formatTime(examTimer.secondsLeft);
       if (examTimer.secondsLeft === 0) {
         stopExamTimer();
-        window.UniTU?.announce("Đã hết thời gian làm bài đề mẫu!");
+        window.UniTU?.announce("Đã hết thời gian làm bài đề mẫu.");
       }
     }, 1000);
   }
@@ -760,7 +769,7 @@
     $("#exam-active-title").textContent = exam.title;
     $("#exam-active-desc").textContent = exam.desc;
     $("#exam-duration-tag").textContent = `${exam.durationMin} phút`;
-    $("#exam-points-tag").textContent = `Thang ${exam.totalPoints}`;
+    $("#exam-points-tag").textContent = exam.totalPoints;
 
     $("#exam-selector-buttons").innerHTML = EXAMS_LIST.map((e) => {
       const active = e.id === currentExamId;
@@ -771,25 +780,26 @@
 
     const toggleSolBtn = $("#exam-toggle-solutions");
     toggleSolBtn.setAttribute("aria-expanded", "false");
-    toggleSolBtn.textContent = "Mở hết bài giải";
+    toggleSolBtn.textContent = "Mở hết giải";
 
     $("#exam-paper-list").innerHTML = exam.questions
       .map(
         (q) => `
-        <article class="exam-q-card">
+        <section class="exam-q-item">
           <div class="exam-q-head">
             <h3 class="exam-q-title">${renderInline(q.title)}</h3>
-            <span class="tag tag-primary">${escapeHTML(q.points)}</span>
+            <span class="exam-q-pts">${escapeHTML(q.points)}</span>
           </div>
           <div class="md-prose">${renderMarkdown(q.problem).html}</div>
-          <div class="exam-hint-box">
-            <strong>💡 Định hướng nhanh:</strong> ${renderInline(q.hint)}
-          </div>
+          <details class="hint-disclosure">
+            <summary>Gợi ý định hướng</summary>
+            <div class="hint-disclosure-body">${renderInline(q.hint)}</div>
+          </details>
           <details class="sol-details">
-            <summary>Xem bài giải chi tiết Câu ${q.num}</summary>
+            <summary>Bài giải chi tiết Câu ${q.num}</summary>
             <div class="sol-details-body md-prose">${renderMarkdown(q.solution).html}</div>
           </details>
-        </article>
+        </section>
       `
       )
       .join("");
@@ -800,7 +810,7 @@
 
   function switchHandbookTab(tabName) {
     activeHbTab = tabName;
-    const tabs = $$(".lookup-tab", $("#handbook-tablist"));
+    const tabs = $$(".hb-tab", $("#handbook-tablist"));
     tabs.forEach((t) => {
       const selected = t.dataset.hbTab === tabName;
       t.setAttribute("aria-selected", String(selected));
@@ -809,16 +819,11 @@
     ["search", "algos", "formulas", "errata"].forEach((name) => {
       const panel = $(`#hb-panel-${name}`);
       if (!panel) return;
-      if (name === tabName) {
-        panel.hidden = false;
-      } else {
-        panel.hidden = "until-found";
-      }
+      panel.hidden = name === tabName ? false : "until-found";
     });
   }
 
   function renderHandbookStatic() {
-    // 1. 10-Algorithm Table
     const at = HANDBOOK.algoTable;
     if (at) {
       $("#hb-algo-table").innerHTML = `
@@ -835,17 +840,16 @@
       `;
     }
 
-    // 2. 6 Formula Cheatsheet Cards
     $("#hb-cheatsheet-grid").innerHTML = (HANDBOOK.cheatsheet || [])
       .map(
         (grp) => `
-        <article class="cheat-card">
+        <section class="cheat-card">
           <h3>${escapeHTML(grp.group)}</h3>
           <ul class="cheat-list">
             ${grp.items
               .map(
                 (it) => `
-              <li class="cheat-item">
+              <li>
                 <div class="cheat-key">${renderInline(it.key)}</div>
                 <div class="cheat-desc">${renderInline(it.desc)}</div>
               </li>
@@ -853,24 +857,22 @@
               )
               .join("")}
           </ul>
-        </article>
+        </section>
       `
       )
       .join("");
 
-    // 3. Sources
     $("#hb-sources-list").innerHTML = (HANDBOOK.sources || [])
       .map(
         (s) => `
         <div class="source-item">
-          <h3>${escapeHTML(s.title)}</h3>
+          <h4>${escapeHTML(s.title)}</h4>
           <p>${escapeHTML(s.detail)}</p>
         </div>
       `
       )
       .join("");
 
-    // 4. 12 CTU Errata Table
     const et = HANDBOOK.errataTable;
     if (et) {
       $("#hb-errata-table").innerHTML = `
@@ -899,9 +901,8 @@
       if (!q || hay.includes(q)) {
         hits.push({
           kind: "Bài học",
-          tagClass: "tag-primary",
           chapter: l.chapter ? `Chương ${l.chapter}` : "Tổng quan",
-          title: `[${l.code}] ${l.title}`,
+          title: `${l.code} · ${l.title}`,
           snippet: l.summary,
           action: { type: "lesson", id: l.id }
         });
@@ -914,7 +915,6 @@
       if (!q || hay.includes(q)) {
         hits.push({
           kind: `Tự luận · ${ex.levelLabel}`,
-          tagClass: "tag-mastered",
           chapter: `Chương ${ex.chapter}`,
           title: ex.title,
           snippet: ex.problem.replace(/\$\$[\s\S]*?\$\$/g, "[công thức]").slice(0, 140) + "…",
@@ -928,7 +928,7 @@
 
     const container = $("#hb-search-results");
     if (!hits.length) {
-      container.innerHTML = `<p class="muted-text">Không tìm thấy nội dung khớp từ khóa. Thử gõ ngắn hơn (ví dụ: <code>gauss</code>, <code>dinh thuc</code>, <code>gram</code>, <code>cheo hoa</code>).</p>`;
+      container.innerHTML = `<p class="muted-text">Không tìm thấy nội dung khớp từ khóa.</p>`;
       return;
     }
 
@@ -938,8 +938,9 @@
         (h) => `
         <button type="button" class="search-hit" data-hit-type="${h.action.type}" data-hit-id="${h.action.id}" data-hit-ch="${h.action.chapter || ""}">
           <div class="search-hit-top">
-            <span class="tag ${h.tagClass}">${escapeHTML(h.kind)}</span>
-            <span class="tag tag-subtle">${escapeHTML(h.chapter)}</span>
+            <span class="mono-code">${escapeHTML(h.chapter)}</span>
+            <span class="sep-dot" aria-hidden="true">·</span>
+            <span>${escapeHTML(h.kind)}</span>
           </div>
           <span class="search-hit-title">${renderInline(h.title)}</span>
           <span class="search-hit-snippet">${renderInline(h.snippet)}</span>
@@ -975,35 +976,32 @@
           };
           saveState();
           switchView(currentView);
-          window.UniTU?.announce("Đã khôi phục tiến độ ôn tập TN012.");
         }
-      } catch {
-        window.UniTU?.announce("File sao lưu không hợp lệ.");
-      }
+      } catch {}
     };
     reader.readAsText(file);
   }
 
   // ==================== EVENT WIRING ====================
   function bindEvents() {
-    // Primary nav
     $$(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.dataset.view, { focusHeading: true }));
     });
 
-    // Quick actions on Dashboard
     $("#qa-btn-exam1").addEventListener("click", () => {
       currentExamId = "exam-1-3cau";
       switchView("exams", { focusHeading: true });
     });
-    $("#qa-btn-start-lessons").addEventListener("click", () => switchView("lessons", { focusHeading: true }));
+    $("#qa-btn-start-lessons").addEventListener("click", () => {
+      currentLessonId = "l-11";
+      switchView("lessons", { focusHeading: true });
+    });
     $("#qa-btn-exercises").addEventListener("click", () => switchView("exercises", { focusHeading: true }));
     $("#qa-btn-handbook").addEventListener("click", () => {
       switchView("handbook", { focusHeading: true });
       switchHandbookTab("formulas");
     });
 
-    // Delegated clicks across main app
     $("#app-main").addEventListener("click", (e) => {
       const openLesson = e.target.closest("[data-open-lesson], [data-select-lesson], [data-jump-lesson]");
       if (openLesson) {
@@ -1054,7 +1052,6 @@
       }
     });
 
-    // Lesson controls
     $("#lesson-mobile-select").addEventListener("change", (e) => {
       currentLessonId = e.target.value;
       renderLessonView();
@@ -1091,7 +1088,6 @@
       }
     });
 
-    // Exercise filters & toggle-all
     ["ex-filter-chapter", "ex-filter-level", "ex-filter-status"].forEach((id) => {
       $(`#${id}`).addEventListener("change", () => {
         exFilter = {
@@ -1115,10 +1111,9 @@
         d.open = expand;
       });
       btn.setAttribute("aria-expanded", String(expand));
-      btn.textContent = expand ? "Thu gọn tất cả lời giải" : "Mở tất cả lời giải";
+      btn.textContent = expand ? "Thu gọn hết" : "Mở hết lời giải";
     });
 
-    // Exam controls
     $("#exam-timer-start").addEventListener("click", toggleExamTimer);
     $("#exam-timer-reset").addEventListener("click", () => {
       const exam = EXAMS_LIST.find((e) => e.id === currentExamId) || EXAMS_LIST[0];
@@ -1131,14 +1126,13 @@
         d.open = expand;
       });
       btn.setAttribute("aria-expanded", String(expand));
-      btn.textContent = expand ? "Thu gọn hết bài giải" : "Mở hết bài giải";
+      btn.textContent = expand ? "Thu gọn giải" : "Mở hết giải";
     });
 
-    // Handbook tabs (accessible arrow-key navigation + beforematch support)
     const tablist = $("#handbook-tablist");
-    const tabs = $$(".lookup-tab", tablist);
+    const tabs = $$(".hb-tab", tablist);
     tablist.addEventListener("click", (e) => {
-      const tab = e.target.closest(".lookup-tab");
+      const tab = e.target.closest(".hb-tab");
       if (tab) switchHandbookTab(tab.dataset.hbTab);
     });
     tablist.addEventListener("keydown", (e) => {
@@ -1169,7 +1163,6 @@
       renderHandbookSearch();
     });
 
-    // Settings backup & reset
     $("#export-progress-btn").addEventListener("click", exportProgress);
     $("#import-progress-input").addEventListener("change", (e) => {
       importProgress(e.target.files?.[0]);
@@ -1178,7 +1171,7 @@
     $("#reset-all-progress-btn").addEventListener("click", async () => {
       const ok = await window.UniTU?.confirmModal(
         "Đặt lại tiến độ TN012?",
-        "Toàn bộ đánh dấu bài học đã nắm và bài tập tự luận đã giải của môn TN012 sẽ bị xóa. Bạn chắc chắn muốn tiếp tục?",
+        "Toàn bộ đánh dấu bài học và bài tập tự luận của TN012 sẽ bị xóa.",
         "Đặt lại"
       );
       if (!ok) return;

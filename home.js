@@ -3,9 +3,7 @@
 
   const SUBJECTS = window.UNITU_SUBJECTS || [];
   const $ = (sel, root = document) => root.querySelector(sel);
-  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-  let activeFilter = "all";
   let searchQuery = "";
 
   function normalizeVN(str) {
@@ -48,9 +46,9 @@
     }
   }
 
-  function updateSummaryHero() {
+  function updateSummary() {
     let readyCount = 0;
-    let totalQuestions = 0;
+    let totalItems = 0;
     let totalMastered = 0;
     let totalExams = 0;
 
@@ -58,119 +56,130 @@
       if (subj.status === "ready") {
         readyCount++;
         const p = readSubjectProgress(subj);
-        totalQuestions += p.total;
+        totalItems += p.total;
         totalMastered += p.mastered;
         totalExams += p.exams;
       }
     });
 
-    const pct = totalQuestions ? Math.round((totalMastered / totalQuestions) * 100) : 0;
-    $("#hub-header-progress").textContent = `${totalMastered}/${totalQuestions} thuộc`;
+    const pct = totalItems ? Math.round((totalMastered / totalItems) * 100) : 0;
+    $("#hub-header-progress").textContent = `${totalMastered}/${totalItems}`;
     $("#hub-stat-ready").textContent = String(readyCount);
-    $("#hub-stat-questions").textContent = String(totalQuestions);
+    $("#hub-stat-questions").textContent = String(totalItems);
     $("#hub-stat-mastered").textContent = String(totalMastered);
     $("#hub-stat-exams").textContent = String(totalExams);
     $("#hub-ring-pct").textContent = `${pct}%`;
+  }
 
-    const ring = $("#hub-ring-fill");
-    if (ring) {
-      const circumference = 2 * Math.PI * 50;
-      const targetOffset = circumference * (1 - pct / 100);
-      requestAnimationFrame(() => {
-        ring.style.strokeDashoffset = String(targetOffset);
-      });
-    }
+  function resolveAccent(subj) {
+    const isDark =
+      document.querySelector('meta[name="color-scheme"]')?.content === "dark" ||
+      (document.querySelector('meta[name="color-scheme"]')?.content !== "light" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches);
+    return isDark ? subj.accentDark : subj.accent;
   }
 
   function renderSubjects() {
     const qNorm = normalizeVN(searchQuery);
-    const filtered = SUBJECTS.filter((s) => {
-      if (activeFilter !== "all" && s.status !== activeFilter) return false;
+    const matches = (s) => {
       if (!qNorm) return true;
       const hay = normalizeVN(`${s.code} ${s.name} ${s.shortName} ${s.group} ${s.description}`);
       return hay.includes(qNorm);
-    });
+    };
+
+    const ready = SUBJECTS.filter((s) => s.status === "ready" && matches(s));
+    const planned = SUBJECTS.filter((s) => s.status !== "ready" && matches(s));
 
     const grid = $("#subjects-grid");
     const empty = $("#subjects-empty");
 
-    if (!filtered.length) {
+    if (!ready.length) {
       grid.innerHTML = "";
       empty.hidden = false;
-      return;
-    }
-    empty.hidden = true;
+    } else {
+      empty.hidden = true;
+      // Show TN012 first, then CT190, then ML018 (reverse or natural order — prioritize TN012 right up top!)
+      const ordered = [...ready].sort((a, b) => {
+        const rank = { "dai-so-tuyen-tinh": 0, "nhap-mon-ai": 1, "cnxh-kh": 2 };
+        return (rank[a.id] ?? 9) - (rank[b.id] ?? 9);
+      });
 
-    grid.innerHTML = filtered.map((subj) => {
-      const p = readSubjectProgress(subj);
-      const pct = p.total ? Math.round((p.mastered / p.total) * 100) : 0;
-      const isReady = subj.status === "ready";
+      grid.innerHTML = ordered
+        .map((subj) => {
+          const p = readSubjectProgress(subj);
+          const pct = p.total ? Math.round((p.mastered / p.total) * 100) : 0;
+          const accent = resolveAccent(subj);
+          const unitLabel = subj.id === "dai-so-tuyen-tinh" ? "mục" : "câu";
 
-      return `
-        <article class="subject-card ${isReady ? "is-ready" : "is-planned"}" style="--card-accent-light: ${subj.accent}; --card-accent-dark: ${subj.accentDark};">
-          <div class="subject-top">
-            <span class="subject-code">${escapeHTML(subj.code)} · ${escapeHTML(subj.group)}</span>
-            <span class="tag ${isReady ? "tag-mastered" : "tag-subtle"}">
-              ${isReady ? "✓ Sẵn sàng ôn" : "Sắp cập nhật"}
-            </span>
-          </div>
-
-          <h3 class="subject-title">${escapeHTML(subj.name)}</h3>
-          <p class="subject-desc">${escapeHTML(subj.description)}</p>
-
-          <div class="subject-features">
-            ${subj.features.map((f) => `<span class="tag tag-subtle">${escapeHTML(f)}</span>`).join("")}
-          </div>
-
-          ${isReady ? `
-            <div class="subject-progress">
-              <div class="subject-progress-row">
-                <span>Tiến độ: <strong>${p.mastered} / ${p.total} câu (${pct}%)</strong></span>
-                <span>${p.bestScore !== null ? `Thi cao nhất: <strong>${p.bestScore.toFixed(2)}</strong>` : `${subj.stats.chapters} chương`}</span>
+          return `
+            <a class="subject-card" href="${escapeHTML(subj.href)}" style="--card-accent: ${escapeHTML(accent)};">
+              <div class="subject-body">
+                <div class="subject-meta-row">
+                  <span class="subject-code">${escapeHTML(subj.code)}</span>
+                  <span class="subject-group">${escapeHTML(subj.group)}</span>
+                </div>
+                <h2 class="subject-title">${escapeHTML(subj.name)}</h2>
+                <p class="subject-desc">${escapeHTML(subj.description)}</p>
+                <ul class="subject-highlights">
+                  ${subj.features.map((f) => `<li>${escapeHTML(f)}</li>`).join("")}
+                </ul>
+                <div class="subject-progress">
+                  <div class="subject-progress-row">
+                    <span><strong>${p.mastered}</strong> / ${p.total} ${unitLabel} (${pct}%)</span>
+                    <span>${p.bestScore !== null ? `Cao nhất ${p.bestScore.toFixed(2)}` : `${subj.stats.chapters} chương`}</span>
+                  </div>
+                  <progress value="${p.mastered}" max="${p.total}" aria-label="Tiến độ ${escapeHTML(subj.name)}"></progress>
+                </div>
               </div>
-              <progress value="${p.mastered}" max="${p.total}" aria-label="Tiến độ môn ${escapeHTML(subj.name)}"></progress>
-            </div>
-          ` : ""}
+              <div class="subject-footer">
+                <span>Vào ôn tập</span>
+                <span aria-hidden="true">→</span>
+              </div>
+            </a>
+          `;
+        })
+        .join("");
+    }
 
-          <div class="subject-footer">
-            ${isReady ? `
-              <a class="btn subject-card-cta" href="${escapeHTML(subj.href)}">
-                <span>Vào ôn thi ${escapeHTML(subj.shortName)}</span>
-                <span class="arrow-glide" aria-hidden="true">→</span>
-              </a>
-            ` : `
-              <button type="button" class="btn btn-secondary" style="width:100%;" disabled>
-                Chưa có ngân hàng câu hỏi
-              </button>
-            `}
-          </div>
-        </article>
-      `;
-    }).join("");
-
-    window.UniTU?.applyStaggerFallback(grid.parentElement);
+    const plannedSec = $("#planned-section");
+    const plannedList = $("#planned-list");
+    const plannedLabel = $("#planned-summary-label");
+    if (!planned.length) {
+      plannedSec.hidden = true;
+    } else {
+      plannedSec.hidden = false;
+      plannedLabel.textContent = `${planned.length} học phần dự kiến (chưa có dữ liệu)`;
+      plannedList.innerHTML = planned
+        .map(
+          (s) => `
+          <li>
+            <span><span class="planned-code">${escapeHTML(s.code)}</span>${escapeHTML(s.name)}</span>
+            <span class="muted-text">${escapeHTML(s.group)}</span>
+          </li>
+        `
+        )
+        .join("");
+    }
   }
 
   function init() {
-    updateSummaryHero();
+    updateSummary();
     renderSubjects();
-
-    $$("[data-hub-filter]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeFilter = btn.dataset.hubFilter;
-        $$("[data-hub-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-        renderSubjects();
-      });
-    });
 
     $("#hub-search-input").addEventListener("input", (e) => {
       searchQuery = e.target.value;
       renderSubjects();
     });
 
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderSubjects);
     window.addEventListener("storage", () => {
-      updateSummaryHero();
+      updateSummary();
       renderSubjects();
+    });
+
+    // Re-render card accents when user toggles theme in settings dialog
+    document.querySelectorAll('input[name="theme-pref"]').forEach((r) => {
+      r.addEventListener("change", () => setTimeout(renderSubjects, 10));
     });
   }
 

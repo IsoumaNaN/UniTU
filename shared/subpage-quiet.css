@@ -1,0 +1,314 @@
+/* ==========================================================================
+   UniTU — Quiet Academic Harmonization Layer for CT190 (AI) & ML018 (CNXH)
+   Eliminates SaaS blobs, heavy shadows, pill-nav clutter, and bouncy motion
+   while preserving 100% of quiz, flashcard 3D, SVG diagram & lightbox logic.
+   ========================================================================== */
+
+/* Flat 52px header & underline tabs matching shared/base.css + TN012 */
+.header-inner {
+  gap: 1rem;
+  min-block-size: 52px;
+  padding-block: 0;
+}
+
+.brand-mark {
+  display: none;
+}
+
+.brand-text {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.42rem;
+}
+
+.brand-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.primary-nav {
+  align-self: stretch;
+}
+
+.nav-list {
+  align-items: stretch;
+  gap: 0.15rem;
+}
+
+.nav-list > li {
+  display: flex;
+}
+
+.nav-btn {
+  position: relative;
+  min-block-size: 51px;
+  padding: 0 0.72rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: color 0.12s ease;
+}
+
+.nav-btn svg {
+  display: none;
+}
+
+.nav-btn:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.nav-btn[aria-current="page"] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nav-btn[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.5rem 0;
+  border-block-end: 2px solid var(--brand);
+}
+
+.nav-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.nav-btn[aria-current="page"] .nav-badge {
+  background: transparent;
+  color: var(--brand);
+}
+
+.readiness-pill {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.76rem;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+/* Kill bouncy stagger & hover-jump animations */
+.stagger-group > * {
+  animation: none !important;
+}
+
+.view-panel.is-entering {
+  animation: view-reveal 0.14s ease both;
+}
+
+.main-content {
+  padding-block: 1.5rem 3rem;
+}
+
+.page-heading {
+  font-size: clamp(1.25rem, 1.9vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-block-end: 1rem;
+}
+
+/* Flatten Hero Card: NO radial gradient, NO 5px stripe, NO heavy shadow */
+.hero-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md);
+  box-shadow: none !important;
+  padding: 1.35rem;
+  gap: 1.25rem;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--text-muted);
+  margin-block-end: 0.3rem;
+}
+
+.hero-info h2 {
+  font-size: 1.22rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-block-end: 0.35rem;
+}
+
+.hero-desc {
+  font-size: 0.88rem;
+  max-inline-size: 62ch;
+  margin-block-end: 1rem;
+}
+
+.metric-tile {
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.metric-label {
+  font-size: 0.76rem;
+}
+
+/* Calm Flat Action Cards, Chapter Cards, Set Tiles */
+.action-card,
+.chapter-card,
+.set-tile,
+.quiz-card,
+.sidebar-card,
+.toolbar-card,
+.lookup-header-card,
+.cheat-card,
+.empty-state {
+  border-radius: var(--radius-md);
+  box-shadow: none !important;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.action-card,
+.chapter-card,
+.set-tile {
+  transition: border-color 0.12s ease, background-color 0.12s ease !important;
+}
+
+.action-card:hover,
+.chapter-card:hover,
+.set-tile:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  border-color: var(--border-strong);
+  background: var(--surface-alt);
+}
+
+.action-card.action-primary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
+}
+
+.action-card.action-primary:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+
+.action-card.action-primary .action-body span {
+  color: var(--text-muted);
+}
+
+.action-card.action-primary .action-icon {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.action-icon {
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.action-body strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.action-body span {
+  font-size: 0.8rem;
+}
+
+/* Quiz, Options & Flashcard Stage — high readability, zero bloat */
+.question-text {
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  line-height: 1.62;
+  max-inline-size: var(--measure);
+  font-weight: 600;
+}
+
+.option-btn {
+  border-radius: var(--radius-sm);
+  box-shadow: none !important;
+  transition: border-color 0.12s ease, background-color 0.12s ease !important;
+}
+
+.option-btn:hover:not(:disabled) {
+  transform: none !important;
+}
+
+.star-btn {
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  min-block-size: 30px;
+  padding: 0.2rem 0.55rem;
+}
+
+.flashcard-3d .fc-face {
+  border-radius: var(--radius-md);
+  box-shadow: none !important;
+  border: 1px solid var(--border);
+}
+
+.fc-prompt, .fc-answer {
+  max-inline-size: 62ch;
+}
+
+/* Lookup tabs — crisp hairline underline */
+.lookup-header-card {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-block-end: 1.15rem;
+}
+
+.lookup-tablist {
+  border-block-start: none;
+  border-block-end: 1px solid var(--border);
+  padding-block-start: 0;
+}
+
+.lookup-tab {
+  font-weight: 500;
+  font-size: 0.86rem;
+}
+
+.lookup-tab[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.lookup-tab[aria-selected="true"]::after {
+  border-block-end-width: 2px;
+}
+
+.opts-popover {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-strong);
+}

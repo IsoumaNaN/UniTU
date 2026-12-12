@@ -13,10 +13,11 @@
   <title>Tổng quan | Nhập môn Trí tuệ nhân tạo (CT190) · UniTU</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="ai.css">
+  <link rel="stylesheet" href="../shared/subpage-quiet.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="../shared/core.js"></script>
   <script defer src="data/diagrams.js"></script>
@@ -31,15 +32,12 @@
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-group">
-        <a class="back-hub-link" href="../index.html" aria-label="Quay về trang chủ UniTU">
-          <span aria-hidden="true">←</span>
-          <span>UniTU</span>
-        </a>
+        <a class="back-hub-link" href="../index.html" aria-label="Quay về trang chủ UniTU">UniTU</a>
+        <span class="brand-sep" aria-hidden="true">/</span>
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">AI</span>
           <div class="brand-text">
             <span class="brand-title">Nhập môn AI</span>
-            <span class="brand-sub">CT190 · ĐH Cần Thơ</span>
+            <span class="brand-sub">CT190</span>
           </div>
         </div>
       </div>
@@ -101,7 +99,7 @@
     <section id="view-dashboard" class="view-panel">
       <div class="hero-card">
         <div class="hero-info">
-          <p class="eyebrow">HỌC PHẦN CT190 · ĐH CẦN THƠ · TỔNG HỢP ÔN THI</p>
+          <p class="eyebrow">CT190 · ĐH Cần Thơ · Tổng hợp ôn thi</p>
           <h2>Tiến độ sẵn sàng vào phòng thi</h2>
           <p class="hero-desc">
             Tổng hợp <strong id="hero-mcq-count">80 câu trắc nghiệm</strong> (52 câu đề thi thử 2023–2024 &amp; 28 câu bổ sung kèm sơ đồ SVG),
@@ -148,28 +146,28 @@
         <h2 class="section-title">Bắt đầu ôn nhanh</h2>
         <div class="quick-actions-grid stagger-group">
           <button type="button" class="action-card action-primary" id="qa-btn-exam52">
-            <span class="action-icon" aria-hidden="true">⏱</span>
+            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg></span>
             <span class="action-body">
               <strong>Thi đề gốc 52 câu (45p)</strong>
               <span>Mô phỏng đề thi thử CT190 2023–2024, chấm thang 10</span>
             </span>
           </button>
           <button type="button" class="action-card" id="qa-btn-wrong">
-            <span class="action-icon" aria-hidden="true">✗</span>
+            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
             <span class="action-body">
               <strong>Ôn lại câu hay sai (<span id="qa-wrong-count">0</span>)</strong>
               <span>Tập trung xử lý các câu từng chọn nhầm</span>
             </span>
           </button>
           <button type="button" class="action-card" id="qa-btn-flash">
-            <span class="action-icon" aria-hidden="true">🃏</span>
+            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="16" height="14" rx="2"/><path d="M6 2h14a2 2 0 0 1 2 2v12"/></svg></span>
             <span class="action-body">
               <strong>Flashcard 3D chưa thuộc</strong>
               <span>90 câu trọng tâm &amp; sơ đồ minh họa CT190</span>
             </span>
           </button>
           <button type="button" class="action-card" id="qa-btn-examples">
-            <span class="action-icon" aria-hidden="true">∑</span>
+            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span>
             <span class="action-body">
               <strong>Bảng giải thuật &amp; Bài giải mẫu</strong>
               <span>10 bài giải mẫu, bảng vết Open/Close &amp; công thức</span>

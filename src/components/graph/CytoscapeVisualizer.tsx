@@ -16,12 +16,15 @@ import { useTheme } from "@/store/themeStore";
 import {
   buildAlgoRun,
   createLabMatrixFromPreset,
+  formatCustomGraphText,
   getDefaultCustomInputText,
   getModeGraphConfig,
+  getTraversalPreset,
   GRAPH_VIZ_MODES,
   LAB_NODES,
   parseCustomGraphInput,
   supportsCustomGraph,
+  TRAVERSAL_PRESETS,
   type AlgoVizMode,
   type CustomGraphInput,
   type GraphEdgeSnapshot,
@@ -30,6 +33,7 @@ import {
   type LabPreset,
   type LegendItem,
   type ToneKind,
+  type TraversalPresetId,
 } from "./algorithms";
 import { CytoscapeCanvas, type GraphLayoutName } from "./CytoscapeCanvas";
 
@@ -98,11 +102,15 @@ export function CytoscapeVisualizer({
   // Active mode & per-mode variant selections
   const [activeMode, setActiveMode] = useState<GraphVizMode>(initialMode);
   const [variants, setVariants] = useState<Partial<Record<AlgoVizMode, string>>>({
+    bfs: "enqueue",
     dfs: "rec",
     color: "cycle",
     bellman: "neg",
     mst: "kruskal",
   });
+  const [travPreset, setTravPreset] = useState<TraversalPresetId>("default");
+  const [fullGraph, setFullGraph] = useState<boolean>(false);
+  const [presetTick, setPresetTick] = useState<number>(0);
 
   // Sync if caller changes initialMode (e.g. Lesson -> Visualizer deep jump)
   useEffect(() => {
@@ -260,6 +268,8 @@ export function CytoscapeVisualizer({
   /* -------------------- MODES 2-11: STEPPER & CUSTOM GRAPH -------------------- */
   const activeAlgoMode: AlgoVizMode | null = activeMode === "repr" ? null : activeMode;
   const activeVariant = activeAlgoMode ? variants[activeAlgoMode] : undefined;
+  const isTraversalMode = activeAlgoMode === "bfs" || activeAlgoMode === "dfs";
+  const activeTravPresetMeta = getTraversalPreset(travPreset);
   const slotKey = activeAlgoMode ? `${activeAlgoMode}:${activeVariant ?? "default"}` : "repr";
 
   const [customSlots, setCustomSlots] = useState<Record<string, CustomSlotState>>({});
@@ -272,7 +282,7 @@ export function CytoscapeVisualizer({
   const [customWarnings, setCustomWarnings] = useState<string[]>([]);
   const [customApplyTick, setCustomApplyTick] = useState<number>(0);
 
-  // Sync draft editor defaults when mode or variant changes
+  // Sync draft editor defaults when mode, variant, or traversal preset changes
   useEffect(() => {
     if (!activeAlgoMode) return;
     const cfg = getModeGraphConfig(activeAlgoMode, activeVariant);
@@ -289,6 +299,12 @@ export function CytoscapeVisualizer({
         ...saved.graph.edges.map((e) => (cfg.weighted ? `${e.u} ${e.v} ${e.w}` : `${e.u} ${e.v}`)),
       ];
       setCustomDraft(lines.join("\n"));
+    } else if (isTraversalMode) {
+      const preset = getTraversalPreset(travPreset);
+      setCustomDraft(formatCustomGraphText(preset.graph));
+      setCustomDirected(cfg.directed);
+      setCustomStart("1");
+      setCustomTarget(String(preset.graph.n));
     } else {
       const defText = getDefaultCustomInputText(activeAlgoMode, activeVariant);
       const firstLine = defText.split("\n")[0] ?? "6 0";
@@ -299,19 +315,28 @@ export function CytoscapeVisualizer({
       setCustomTarget(String(defN));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slotKey]);
+  }, [slotKey, travPreset]);
 
   const activeCustomSlot = customSlots[slotKey];
 
   const algoRun = useMemo(() => {
     if (!activeAlgoMode) return null;
+    const presetGraph = isTraversalMode ? activeTravPresetMeta.graph : undefined;
     return buildAlgoRun(activeAlgoMode, {
       variant: activeVariant,
-      customGraph: activeCustomSlot?.graph,
+      customGraph: activeCustomSlot?.graph ?? presetGraph,
       startVertex: activeCustomSlot?.startVertex,
       targetVertex: activeCustomSlot?.targetVertex,
+      fullGraph: isTraversalMode ? fullGraph : undefined,
     });
-  }, [activeAlgoMode, activeVariant, activeCustomSlot]);
+  }, [
+    activeAlgoMode,
+    activeVariant,
+    activeCustomSlot,
+    isTraversalMode,
+    activeTravPresetMeta,
+    fullGraph,
+  ]);
 
   const [stepIdx, setStepIdx] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -321,7 +346,7 @@ export function CytoscapeVisualizer({
   useEffect(() => {
     setStepIdx(0);
     setIsPlaying(false);
-  }, [slotKey, activeCustomSlot]);
+  }, [slotKey, activeCustomSlot, travPreset, fullGraph]);
 
   // Auto-play timer (chained timeout avoids state-update-in-updater warnings)
   useEffect(() => {
@@ -415,10 +440,37 @@ export function CytoscapeVisualizer({
     setCustomApplyTick((t) => t + 1);
   };
 
+  const handleSelectTraversalPreset = useCallback((presetId: TraversalPresetId) => {
+    const preset = getTraversalPreset(presetId);
+    setIsPlaying(false);
+    setTravPreset(presetId);
+    setPresetTick((t) => t + 1);
+    if (preset.autoFullGraph) {
+      setFullGraph(true);
+    }
+    setCustomSlots((prev) => {
+      const next: Record<string, CustomSlotState> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (!k.startsWith("bfs:") && !k.startsWith("dfs:")) {
+          next[k] = v;
+        }
+      }
+      return next;
+    });
+    setCustomDraft(formatCustomGraphText(preset.graph));
+    setCustomDirected(false);
+    setCustomStart("1");
+    setCustomTarget(String(preset.graph.n));
+    setCustomError(null);
+    setCustomWarnings([]);
+  }, []);
+
   const handleResetCustomGraph = () => {
     if (!activeAlgoMode) return;
     const cfg = getModeGraphConfig(activeAlgoMode, activeVariant);
-    const defText = getDefaultCustomInputText(activeAlgoMode, activeVariant);
+    const defText = isTraversalMode
+      ? formatCustomGraphText(activeTravPresetMeta.graph)
+      : getDefaultCustomInputText(activeAlgoMode, activeVariant);
     const firstLine = defText.split("\n")[0] ?? "6 0";
     const defN = Number(firstLine.split(/\s+/)[0]) || 6;
 
@@ -734,7 +786,7 @@ export function CytoscapeVisualizer({
                 </h3>
                 {activeModeMeta.sub && (
                   <div
-                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-alt)] p-1"
+                    className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-alt)] p-1"
                     role="group"
                     aria-label="Biến thể thuật toán"
                   >
@@ -846,6 +898,60 @@ export function CytoscapeVisualizer({
                 </span>
               </div>
             </div>
+
+            {/* Traversal Presets (Thầy Thức CTU) + Full-Graph Disconnected Toggle (BFS & DFS only) */}
+            {isTraversalMode && (
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border)] pt-2.5">
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="group"
+                  aria-label="Chọn đồ thị mẫu Thầy Thức CTU"
+                >
+                  <span className="mr-1 text-[12.5px] font-semibold text-[var(--text-muted)]">
+                    Đồ thị mẫu:
+                  </span>
+                  {TRAVERSAL_PRESETS.map((preset) => {
+                    const active = !activeCustomSlot && travPreset === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        aria-pressed={active}
+                        title={preset.description}
+                        onClick={() => handleSelectTraversalPreset(preset.id)}
+                        className={`rounded-full border px-3 py-1 text-[12.5px] leading-snug cursor-pointer transition-colors ${
+                          active
+                            ? "border-[var(--brand)] bg-[var(--brand)] font-semibold text-[var(--brand-on)] shadow-2xs"
+                            : "border-[var(--border-strong)] bg-[var(--surface)] font-medium text-[var(--text)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
+                        }`}
+                      >
+                        {preset.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label
+                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[12.5px] font-semibold cursor-pointer select-none transition-colors ${
+                    fullGraph
+                      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)] shadow-2xs"
+                      : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
+                  }`}
+                  title="Bật vòng lặp ngoài for (u = 1..n) if (!mark[u]) để duyệt đủ các thành phần liên thông và đếm số BPLT"
+                >
+                  <input
+                    type="checkbox"
+                    checked={fullGraph}
+                    onChange={(e) => {
+                      setIsPlaying(false);
+                      setFullGraph(e.target.checked);
+                    }}
+                    className="h-3.5 w-3.5 cursor-pointer accent-[var(--brand)]"
+                  />
+                  <span>Duyệt toàn đồ thị (nhiều BPLT)</span>
+                </label>
+              </div>
+            )}
 
             {/* Scrubber + Custom Input Collapsible Toggle */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-2.5">
@@ -1005,19 +1111,30 @@ export function CytoscapeVisualizer({
                 directed={currentStep.directed}
                 layoutName={layoutName}
                 onLayoutChange={setLayoutName}
-                graphKey={`${slotKey}-${activeCustomSlot ? `custom-${customApplyTick}` : "default"}`}
+                graphKey={`${slotKey}-${
+                  activeCustomSlot
+                    ? `custom-${customApplyTick}`
+                    : isTraversalMode
+                      ? `preset-${travPreset}-${presetTick}`
+                      : "default"
+                }`}
                 resolvedTheme={resolvedTheme}
                 cutOverlay={currentStep.cutOverlay}
                 isFullscreen={isFullscreen}
                 onToggleFullscreen={() => setIsFullscreen((f) => !f)}
                 stageHeaderLeft={
-                  <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex flex-wrap items-center gap-2">
                     <span>
                       {currentStep.directed ? "Có hướng" : "Vô hướng"} · {currentStep.nodes.length} đỉnh,{" "}
                       {currentStep.edges.length} cung
                     </span>
-                    {activeCustomSlot && (
+                    {activeCustomSlot ? (
                       <span className="tag tag-primary">Đồ thị tùy chỉnh</span>
+                    ) : isTraversalMode && travPreset !== "default" ? (
+                      <span className="tag tag-primary">{activeTravPresetMeta.shortLabel}</span>
+                    ) : null}
+                    {isTraversalMode && fullGraph && (
+                      <span className="tag">Toàn đồ thị (BPLT)</span>
                     )}
                   </span>
                 }

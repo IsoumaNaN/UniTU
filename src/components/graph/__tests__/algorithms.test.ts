@@ -12,7 +12,10 @@ import {
   buildTarjanSteps,
   buildTopoSteps,
   createLabMatrixFromPreset,
+  formatCustomGraphText,
+  getTraversalPreset,
   parseCustomGraphInput,
+  TRAVERSAL_PRESETS,
   type AlgoRunResult,
 } from "../algorithms";
 
@@ -345,5 +348,224 @@ describe("Running algorithms on custom Moodle CT175 graphs", () => {
       for (let j = i; j <= 5; j++) edgeCount += k4Preset.adj[i][j];
     }
     expect(edgeCount).toBe(6);
+  });
+});
+
+describe("Thầy Thức CTU Playlist: Presets, BFS/DFS Variants & Full-Graph BPLT Traversal", () => {
+  it("provides 4 traversal presets with crisp non-overlapping coordinates and Moodle text", () => {
+    expect(TRAVERSAL_PRESETS.map((p) => p.id)).toEqual([
+      "default",
+      "thay-thuc-2",
+      "thay-thuc-2-disc",
+      "thay-thuc-3",
+    ]);
+
+    const expectedSizes: Record<string, [number, number]> = {
+      default: [7, 9],
+      "thay-thuc-2": [7, 10],
+      "thay-thuc-2-disc": [9, 11],
+      "thay-thuc-3": [7, 7],
+    };
+
+    for (const preset of TRAVERSAL_PRESETS) {
+      const [expN, expM] = expectedSizes[preset.id];
+      expect(preset.graph.n).toBe(expN);
+      expect(preset.graph.m).toBe(expM);
+      expect(preset.graph.edges).toHaveLength(expM);
+      expect(preset.graph.nodes).toHaveLength(expN);
+
+      // Pairwise node separation ensures no overlapping circles or badges
+      for (let i = 0; i < preset.graph.nodes.length; i++) {
+        for (let j = i + 1; j < preset.graph.nodes.length; j++) {
+          const a = preset.graph.nodes[i];
+          const b = preset.graph.nodes[j];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          expect(dist).toBeGreaterThanOrEqual(90);
+        }
+      }
+
+      // Formatted Moodle text round-trips cleanly through parser
+      const reparsed = parseCustomGraphInput(formatCustomGraphText(preset.graph), {
+        directed: false,
+        weighted: false,
+      });
+      expect(reparsed.ok).toBe(true);
+    }
+
+    expect(getTraversalPreset("thay-thuc-2-disc").autoFullGraph).toBe(true);
+  });
+
+  it("Thầy Thức #2 (7 10): DFS Stack (plain int, overwrite parent) yields 1→5→7→6→4→2→3 and exact parent tree", () => {
+    const g2 = getTraversalPreset("thay-thuc-2").graph;
+    const run = buildAlgoRun("dfs", { variant: "stack", customGraph: g2, startVertex: 1 });
+    assertValidRun(run);
+
+    expect(run.meta.order).toEqual([1, 5, 7, 6, 4, 2, 3]);
+    expect(run.meta.parent?.slice(1)).toEqual([0, 4, 2, 6, 1, 5, 5]);
+    expect(run.meta.duplicateSkips).toBe(4);
+    expect(run.meta.components).toBe(1);
+
+    // Plain int Stack (no Pair struct!) + overwrites parent[v] = u + skips duplicates
+    expect(run.code.join("\n")).not.toContain("(Pair)");
+    expect(run.code.join("\n")).toContain("int u = top(&S);");
+    expect(run.code.join("\n")).toContain("push_stack(&S, v); parent[v] = u;");
+    expect(run.code.join("\n")).toContain("if (mark[u]) continue;");
+    expect(run.steps.some((s) => s.vars.some((v) => v.val.includes("(trùng)")))).toBe(true);
+    expect(run.steps.some((s) => s.msg.includes("ghi đè LIFO"))).toBe(true);
+  });
+
+  it("Thầy Thức #3 (7 7): compares DFS Stack vs DFS Đệ quy (distinct orders & parent trees)", () => {
+    const g3 = getTraversalPreset("thay-thuc-3").graph;
+
+    const stack = buildAlgoRun("dfs", { variant: "stack", customGraph: g3, startVertex: 1 });
+    const rec = buildAlgoRun("dfs", { variant: "rec", customGraph: g3, startVertex: 1 });
+    const recOuter = buildAlgoRun("dfs", { variant: "rec-outer", customGraph: g3, startVertex: 1 });
+
+    assertValidRun(stack);
+    assertValidRun(rec);
+    assertValidRun(recOuter);
+
+    // DFS Stack on Đồ thị #3
+    expect(stack.meta.order).toEqual([1, 5, 6, 2, 4, 3, 7]);
+    expect(stack.meta.parent?.slice(1)).toEqual([0, 6, 1, 2, 1, 5, 3]);
+    expect(stack.meta.duplicateSkips).toBe(1);
+
+    // DFS Đệ quy Bản 2 (rec) on Đồ thị #3
+    expect(rec.meta.order).toEqual([1, 2, 4, 6, 5, 3, 7]);
+    expect(rec.meta.parent?.slice(1)).toEqual([0, 1, 1, 2, 6, 2, 3]);
+
+    // DFS Đệ quy Bản 1 (rec-outer) produces identical traversal & parent tree to Bản 2
+    expect(recOuter.meta.order).toEqual([1, 2, 4, 6, 5, 3, 7]);
+    expect(recOuter.meta.parent?.slice(1)).toEqual([0, 1, 1, 2, 6, 2, 3]);
+
+    // Stack and Recursive differ in BOTH traversal order and parent tree on Đồ thị #3
+    expect(stack.meta.order).not.toEqual(rec.meta.order);
+    expect(stack.meta.parent?.slice(1)).not.toEqual(rec.meta.parent?.slice(1));
+  });
+
+  it("Thầy Thức #3 (7 7): DFS Đệ quy call counts match 1+2m = 15 (rec-outer) vs n = 7 (rec)", () => {
+    const g3 = getTraversalPreset("thay-thuc-3").graph;
+
+    const rec = buildDfsSteps("rec", g3, 1);
+    const recOuter = buildDfsSteps("rec-outer", g3, 1);
+    assertValidRun(rec);
+    assertValidRun(recOuter);
+
+    expect(rec.meta.recursiveCalls).toBe(7); // n = 7
+    expect(rec.meta.earlyReturns).toBe(0);
+    expect(recOuter.meta.recursiveCalls).toBe(15); // 1 + 2*7 = 15
+    expect(recOuter.meta.earlyReturns).toBe(8); // 15 - 7 = 8 early returns
+
+    // Both variants expose live "Số lời gọi đệ quy" in C vars
+    const recLastVars = rec.steps[rec.steps.length - 1].vars;
+    const recOuterLastVars = recOuter.steps[recOuter.steps.length - 1].vars;
+    expect(recLastVars.find((v) => v.name === "Số lời gọi đệ quy")?.val).toContain("7 lần");
+    expect(recOuterLastVars.find((v) => v.name === "Số lời gọi đệ quy")?.val).toContain("15 lần");
+    expect(recOuter.code.join("\n")).toContain("if (mark[u] == 1) return;");
+  });
+
+  it("Thầy Thức #2 (7 10): BFS enqueue & dequeue both produce 1→2→4→5→3→6→7 and identical parent tree", () => {
+    const g2 = getTraversalPreset("thay-thuc-2").graph;
+
+    const bfsEnq = buildAlgoRun("bfs", { variant: "enqueue", customGraph: g2, startVertex: 1 });
+    const bfsDeq = buildAlgoRun("bfs", { variant: "dequeue", customGraph: g2, startVertex: 1 });
+
+    assertValidRun(bfsEnq);
+    assertValidRun(bfsDeq);
+
+    // Same traversal order and parent tree
+    expect(bfsEnq.meta.order).toEqual([1, 2, 4, 5, 3, 6, 7]);
+    expect(bfsEnq.meta.parent?.slice(1)).toEqual([0, 1, 2, 1, 1, 2, 5]);
+    expect(bfsDeq.meta.order).toEqual([1, 2, 4, 5, 3, 6, 7]);
+    expect(bfsDeq.meta.parent?.slice(1)).toEqual([0, 1, 2, 1, 1, 2, 5]);
+
+    // Enqueue: 7 pops, 0 duplicates; Dequeue (Video Thầy Thức): 11 loop iterations, 4 duplicate skips!
+    expect(bfsEnq.meta.queueIterations).toBe(7);
+    expect(bfsEnq.meta.duplicateSkips).toBe(0);
+    expect(bfsDeq.meta.queueIterations).toBe(11);
+    expect(bfsDeq.meta.duplicateSkips).toBe(4);
+
+    // Harmonized Queue API + explicit parent[] = -1 + first-parent guard in dequeue
+    for (const run of [bfsEnq, bfsDeq]) {
+      const codeStr = run.code.join("\n");
+      expect(codeStr).toContain("push_queue(&Q,");
+      expect(codeStr).toContain("top(&Q)");
+      expect(codeStr).toContain("pop(&Q)");
+      expect(codeStr).toContain("parent[i] = -1;");
+    }
+    expect(bfsDeq.code.join("\n")).toContain("if (parent[v] == -1) parent[v] = u;");
+    expect(bfsDeq.steps.some((s) => s.vars.some((v) => v.val.includes("(trùng)")))).toBe(true);
+    expect(bfsDeq.steps.some((s) => s.msg.includes("GIỮ NGUYÊN cha đầu tiên"))).toBe(true);
+  });
+
+  it("Thầy Thức #2 Không liên thông (9 11): fullGraph traverses all 9 vertices and counts 2 BPLT across all BFS/DFS variants", () => {
+    const gDisc = getTraversalPreset("thay-thuc-2-disc").graph;
+
+    // Single-component default leaves {8, 9} unvisited
+    const singleBfs = buildAlgoRun("bfs", { variant: "enqueue", customGraph: gDisc, fullGraph: false });
+    const singleDfs = buildAlgoRun("dfs", { variant: "stack", customGraph: gDisc, fullGraph: false });
+    assertValidRun(singleBfs);
+    assertValidRun(singleDfs);
+    expect(singleBfs.meta.order).toHaveLength(7);
+    expect(singleBfs.meta.parent?.[8]).toBe(-1);
+    expect(singleBfs.meta.components).toBe(1);
+    expect(singleDfs.meta.order).toHaveLength(7);
+    expect(singleDfs.meta.parent?.[8]).toBe(-1);
+    expect(singleDfs.meta.components).toBe(1);
+
+    // Full-graph traversal visits all 9 vertices across 2 BPLT with parent[1]=0, parent[8]=0, parent[9]=8
+    const cases: { mode: "bfs" | "dfs"; variant: string; expectedOrder: number[]; expectedParent: number[] }[] = [
+      {
+        mode: "bfs",
+        variant: "enqueue",
+        expectedOrder: [1, 2, 4, 5, 3, 6, 7, 8, 9],
+        expectedParent: [0, 1, 2, 1, 1, 2, 5, 0, 8],
+      },
+      {
+        mode: "bfs",
+        variant: "dequeue",
+        expectedOrder: [1, 2, 4, 5, 3, 6, 7, 8, 9],
+        expectedParent: [0, 1, 2, 1, 1, 2, 5, 0, 8],
+      },
+      {
+        mode: "dfs",
+        variant: "stack",
+        expectedOrder: [1, 5, 7, 6, 4, 2, 3, 8, 9],
+        expectedParent: [0, 4, 2, 6, 1, 5, 5, 0, 8],
+      },
+      {
+        mode: "dfs",
+        variant: "rec",
+        expectedOrder: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        expectedParent: [0, 1, 2, 2, 4, 5, 5, 0, 8],
+      },
+      {
+        mode: "dfs",
+        variant: "rec-outer",
+        expectedOrder: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        expectedParent: [0, 1, 2, 2, 4, 5, 5, 0, 8],
+      },
+    ];
+
+    for (const c of cases) {
+      const run = buildAlgoRun(c.mode, {
+        variant: c.variant,
+        customGraph: gDisc,
+        startVertex: 1,
+        fullGraph: true,
+      });
+      assertValidRun(run);
+      expect(run.meta.order).toEqual(c.expectedOrder);
+      expect(run.meta.parent?.slice(1)).toEqual(c.expectedParent);
+      expect(run.meta.components).toBe(2);
+      const lastVars = run.steps[run.steps.length - 1].vars;
+      expect(lastVars.find((v) => v.name === "Số BPLT")?.val).toContain("2");
+    }
+
+    // Verify recursive call formula on 2-component graph: rec = 9 (n), rec-outer = 2 + 2*11 = 24
+    const recDisc = buildDfsSteps("rec", gDisc, 1, true);
+    const recOuterDisc = buildDfsSteps("rec-outer", gDisc, 1, true);
+    expect(recDisc.meta.recursiveCalls).toBe(9);
+    expect(recOuterDisc.meta.recursiveCalls).toBe(24);
   });
 });

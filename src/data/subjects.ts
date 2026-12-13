@@ -19,22 +19,22 @@ export const SUBJECTS: SubjectConfig[] = [
     accent: "#6d28d9",
     accentDark: "#a78bfa",
     description:
-      "Học lý thuyết trực quan & thực hành C thuần chuẩn CT175 ĐH Cần Thơ (Thầy Thức): 12 bài học kèm 14 sơ đồ SVG, 11 chế độ mô phỏng Cytoscape từng bước, 6 buổi thực hành C kèm trình biên dịch WASM & chấm test tự động, 48 câu trắc nghiệm & 36 Flashcard.",
+      "Học lý thuyết trực quan & thực hành C thuần chuẩn CT175 ĐH Cần Thơ (Thầy Thức & ELSE CTU): 12 bài học kèm 14 sơ đồ SVG, 11 chế độ mô phỏng Cytoscape từng bước, 6 buổi thực hành C (25 bài) kèm trình biên dịch WASM & chấm test tự động, 54 câu trắc nghiệm & 41 Flashcard.",
     unitLabel: "Chuyên đề",
     stats: {
       chapters: 6,
       lessons: 12,
       labs: 6,
-      mcq: 48,
-      qa: 36,
-      total: 102,
+      mcq: 54,
+      qa: 41,
+      total: 113,
     },
     features: [
       "11 mô phỏng Cytoscape",
       "Trình biên dịch C WASM + chấm test",
       "12 bài học + 14 SVG",
-      "6 buổi thực hành C (21 bài)",
-      "48 TN + 36 Flashcard",
+      "6 buổi thực hành C (25 bài)",
+      "54 TN + 41 Flashcard",
     ],
     capabilities: [
       "lessons",

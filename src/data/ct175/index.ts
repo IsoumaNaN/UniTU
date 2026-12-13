@@ -344,12 +344,34 @@ const rawData: Omit<SubjectBundle, "subject"> = {
               "text": "1) **MTK → DSC (Vô hướng):** Ma trận đối xứng nên nếu chạy `for (u=1..n) for (v=1..n)` sẽ in mỗi cung 2 lần (`(1,2)` và `(2,1)`). Bắt buộc chạy tam giác trên **`for (v = u; v <= n; v++)`**!\n2) **Danh sách đỉnh kề (kết thúc bằng 0) → MTK:** Đọc từng đỉnh `u = 1..n`, lặp `while (scanf(\"%d\", &v) && v != 0) G.A[u][v]++;` — KHÔNG gán thêm `G.A[v][u]++` vì đến dòng `v` input đã có sẵn `u` rồi!"
             }
           ]
+        },
+        {
+          "heading": "3. Bộ ADT Ma trận Đỉnh–Đỉnh chuẩn Bài 1 Thầy Thức (`List` 1-based & `neighbors()`)",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Trong loạt bài giảng video của **Thầy Võ Trí Thức (Bài 1–3)**, đơn đồ thị vô hướng được biểu diễn bằng **Ma trận Đỉnh–Đỉnh** (`Graph { int A[20][20]; int n; }` — không lưu `m`, thêm cung bằng `= 1`) kết hợp với cấu trúc **`List` đánh chỉ số 1-based** (`element_at(i)` truy cập `data[i - 1]`) và hàm `List neighbors(Graph *G, int x)` luôn trả về các láng giềng theo **thứ tự tăng dần `1..n`**."
+            },
+            {
+              "type": "code",
+              "filename": "thay_thuc_mtdd_list.c",
+              "code": "#define MAX_Vertices 20\n#define MAX_Length   20\n\ntypedef struct { int A[MAX_Vertices][MAX_Vertices]; int n; } Graph;\ntypedef struct { int data[MAX_Length]; int size; } List;\n\n// --- ADT List (1-based: phần tử thứ i = 1..L.size nằm tại data[i - 1]) ---\nvoid make_null(List *L) { L->size = 0; }\nvoid push_back(List *L, int x) { L->data[L->size++] = x; }\nint element_at(List *L, int i) { return L->data[i - 1]; }\n\n// --- Bộ hàm Ma trận Đỉnh–Đỉnh cho đơn đồ thị vô hướng ---\nvoid init_Graph(Graph *G, int n) {\n    G->n = n;\n    for (int i = 1; i <= n; i++)\n        for (int j = 1; j <= n; j++) G->A[i][j] = 0;\n}\nvoid add_edge(Graph *G, int x, int y) { G->A[x][y] = 1; G->A[y][x] = 1; }\nint adjacent(Graph *G, int x, int y) { return G->A[x][y] != 0; }\nint degree(Graph *G, int x) {\n    int deg = 0;\n    for (int i = 1; i <= G->n; i++) if (adjacent(G, i, x)) deg++;\n    return deg;\n}\nList neighbors(Graph *G, int x) {\n    List L; make_null(&L);\n    for (int i = 1; i <= G->n; i++)\n        if (adjacent(G, i, x)) push_back(&L, i); // Duyệt 1..n => tự động tăng dần!\n    return L;\n}",
+              "language": "c"
+            },
+            {
+              "type": "callout",
+              "kind": "tip",
+              "title": "2 cách đọc file C (`fopen` vs `freopen`) & 3 bẫy thực hành Dev-C++",
+              "text": "**2 cách đọc đồ thị từ file `dothi.txt` (Video Bài 1 Phần 2/2):**\n• **Cách 1 (`fopen` / `fscanf` / `fclose`):** `FILE *file = fopen(\"dothi.txt\", \"r\"); fscanf(file, \"%d%d\", &n, &m); ... fclose(file);` — đọc rõ ràng từ nhiều file song song, không chiếm luồng `stdin`.\n• **Cách 2 (`freopen` + `scanf`):** `freopen(\"dothi.txt\", \"r\", stdin);` rồi dùng `scanf` như bình thường — cực gọn khi test cục bộ, nhưng **bắt buộc xóa/comment dòng `freopen`** trước khi nộp lên ELSE/Moodle!\n\n**3 bẫy thực tế trên máy làm sinh viên mất oan điểm:**\n1) **Lưu file đuôi `.c` (KHÔNG lưu `.cpp`):** Trong Dev-C++ nhớ chọn *C source files (`*.c`)* để chuẩn C thuần CT175 (cũng tránh nhầm toán tử `->` cho con trỏ `Graph *G` với `.` cho biến cấu trúc `Graph G`).\n2) **Bẫy đuôi file ẩn trên Windows (`dothi.txt.txt`):** Windows mặc định ẩn phần mở rộng, nên tạo file `dothi.txt` trong Notepad rất hay thành `dothi.txt.txt` khiến `fopen`/`freopen` đọc lỗi! Hãy bật *File name extensions* trong File Explorer.\n3) **Debug từng bước trong Dev-C++:** Chọn cấu hình **64-bit / 32-bit Debug**, đặt **Breakpoint** (click lề trái dòng code), bấm **Debug (F5)**, mở **Add Watch** để theo dõi `G.A`, `L.data`, `mark[]`, rồi bấm **Next Line (F7)**."
+            }
+          ]
         }
       ],
       "takeaways": [
         "DSC lưu mảng cạnh 0..m-1 (hợp Kruskal & Bellman-Ford); MTK lưu bảng 1..n × 1..n (hợp mọi bài còn lại trong CT175).",
-        "Liệt kê đỉnh kề trên DSC theo thứ tự tăng dần: duyệt v = 1..n rồi kiểm tra adjacent(pG, u, v) — khỏi cần sort và tự lọc trùng!",
-        "MTK vô hướng đa cung + khuyên: A[u][v]++ và chỉ A[v][u]++ khi u != v; khi tính bậc thì cộng thêm A[u][u]."
+        "Bộ ADT Bài 1 Thầy Thức: List đánh chỉ số 1-based (`element_at(i)` → `data[i - 1]`, duyệt `1..L.size`) và `neighbors(&G, x)` trả về láng giềng tăng dần.",
+        "Đọc file C có 2 cách: `fopen/fscanf/fclose` (độc lập `stdin`) và `freopen` + `scanf` (nhớ bỏ khi nộp ELSE/Moodle); chú ý đuôi `.c` và tránh `dothi.txt.txt`.",
+        "MTK vô hướng đa cung + khuyên: `A[u][v]++` và chỉ `A[v][u]++` khi `u != v`; khi tính bậc thì cộng thêm `A[u][u]`."
       ]
     },
     {
@@ -416,16 +438,68 @@ const rawData: Omit<SubjectBundle, "subject"> = {
             {
               "type": "callout",
               "kind": "warn",
-              "title": "Cách xây dựng Cây duyệt đồ thị (`parent[]`)",
-              "text": "Khởi tạo `parent[u] = -1` (hoặc `0` tùy đề). Khi từ đỉnh `u` lần đầu tiên khám phá ra đỉnh `v` chưa được duyệt (`!mark[v]`), ghi nhận **`parent[v] = u`**. Với **DFS dùng Stack**, vì 1 đỉnh `v` có thể bị đẩy vào Stack nhiều lần trước khi được pop, nên phải đẩy cặp `(v, u)` vào Stack và chỉ gán `parent[v] = p` **tại thời điểm POP** khi `mark[v] == 0`!"
+              "title": "Quy tắc vàng dựng Cây duyệt `parent[]`: LIFO (ghi đè) vs FIFO (giữ cha đầu tiên)!",
+              "text": "Khởi tạo **`parent[1..n] = -1`** (chưa có cha) và **`parent[gốc] = 0`** cho mỗi BPLT. Trong video Bài 2–3, Thầy Thức chỉ ra sự đối lập cực quan trọng giữa Stack (LIFO) và Queue (FIFO):\n• **DFS dùng Stack (Video 5 — KHÔNG cần `struct Pair`!):** Chỉ cần Stack `int` thường; khi đang duyệt `u` và gặp láng giềng `v` chưa thăm (`mark[v] == 0`), ta **đẩy `v` vào Stack và LUÔN GHI ĐÈ `parent[v] = u;`**! Cách này đúng hoàn toàn vì tính chất **LIFO**: nếu `v` bị đẩy nhiều lần thì bản sao đẩy **sau cùng** sẽ nằm trên đỉnh Stack và được pop ra đầu tiên — trùng khớp với lần ghi đè cuối cùng của `parent[v]`! *(Lưu ý: chỉ đúng khi có `if (!mark[v])` trước khi push; còn nếu dùng bản đẩy tất cả `v` không kiểm tra thì mới cần `struct Pair` `(v, p)` và gán cha lúc pop).*\n• **BFS dùng Queue — 2 cách cài đặt (Video 8–9 vs Bản tối ưu):**\n  1) *Cách tối ưu (đánh dấu lúc ENQUEUE — xem `b2-1`):* Đặt `mark[v] = 1; parent[v] = u; push_q(&Q, v);` ngay trong vòng `for`. Mỗi đỉnh vào Queue **đúng 1 lần**, không trùng, không lo tràn Queue.\n  2) *Cách Video Thầy Thức (đánh dấu lúc DEQUEUE — xem `b2-0c`):* Viết đối xứng với DFS Stack (`mark[u] = 1` lúc lấy ra khỏi Queue) nên một đỉnh `v` có thể vào Queue nhiều lần (Đồ thị #2 cần 11 vòng lặp cho 7 đỉnh). Vì tính chất **FIFO** (bản sao vào **đầu tiên** sẽ lấy ra trước), ta **TUYỆT ĐỐI KHÔNG được ghi đè `parent[v] = u`** như DFS Stack mà bắt buộc gác **`if (parent[v] == -1) parent[v] = u;`**!"
+            }
+          ]
+        },
+        {
+          "heading": "3. 2 Phiên bản DFS Stack, Đối chiếu Stack vs Đệ quy (Đồ thị #3) & Quy tắc ELSE CTU",
+          "blocks": [
+            {
+              "type": "ul",
+              "items": [
+                "**2 phiên bản DFS Stack (Video Bài 2 Phần 1/6):** *Bản 1 (gốc)* đẩy **tất cả** láng giềng `v` của `u` vào Stack; *Bản 2 (cập nhật)* chỉ đẩy `v` khi `mark[v] == 0`. **Bẫy cực dễ sai:** Ngay cả ở Bản 2, một đỉnh `v` chưa được pop để đánh dấu `mark[v] = 1` vẫn có thể được **nhiều đỉnh `u1, u2` khác nhau cùng đẩy vào Stack** (ví dụ trên Đồ thị #2, đỉnh `4` và `6` đều bị đẩy trùng vào Stack)! Do đó dòng **`if (mark[u] == 1) continue;`** ngay sau khi pop là **BẮT BUỘC** ở cả hai phiên bản.",
+                "**Số lời gọi đệ quy (`1 + 2m` vs `n`) & Mảng cục bộ vs Toàn cục:** Trên đồ thị vô hướng liên thông `n` đỉnh, `m` cung: DFS Đệ quy **Bản 1** (Thầy Thức, kiểm tra `if (mark[u] == 1) return;` **NGOÀI vòng `for`**) thực hiện đúng **`1 + 2m`** lời gọi hàm (mỗi cạnh có 2 đầu nên bị gọi vào 2 lần, tổng quát `k + 2m` với `k` BPLT); còn **Bản 2** (kiểm tra `if (!mark[v])` **TRONG vòng `for`**) chỉ gọi đúng **`n`** lần. Ngoài ra, DFS Stack / BFS nên để mảng `mark[]` **cục bộ** và trả về `List` (gọn mô-đun, `main()` dùng `mark_dfs[]`/`mark_bfs[]` riêng), trong khi DFS Đệ quy **bắt buộc** dùng `mark[]`, `parent[]` **toàn cục** (hoặc truyền con trỏ) để không bị reset sau mỗi lần tự gọi.",
+                "**Mẹo chạy tay & tự kiểm tra cây duyệt (Video 5–6):** Khi chạy tay DFS Đệ quy, hãy liệt kê láng giềng tăng dần từng đỉnh rồi **khoanh tròn** láng giềng vừa gọi đệ quy để khi quay lui (backtrack) biết ngay đỉnh kế tiếp, không bị rối nhánh. Khi kiểm tra cây `parent[]`, có thể nhập các cạnh có hướng `parent[u] u` vào *CS Academy Graph Editor* (chế độ Directed) để nhìn trực quan hình dáng cây."
+              ]
+            },
+            {
+              "type": "table",
+              "caption": "So sánh trực diện DFS Stack vs DFS Đệ quy trên cùng Đồ thị mẫu #3 (n=7, m=7: 1-2, 1-3, 1-5, 3-7, 2-4, 2-6, 5-6)",
+              "headers": [
+                "Tiêu chí (xuất phát từ đỉnh 1)",
+                "DFS Stack (đẩy kề tăng dần `1 → n`)",
+                "DFS Đệ quy (Bản 1 Thầy Thức — ngoài `for`)"
+              ],
+              "rows": [
+                [
+                  "**Thứ tự duyệt đỉnh**",
+                  "`1 → 5 → 6 → 2 → 4 → 3 → 7`",
+                  "`1 → 2 → 4 → 6 → 5 → 3 → 7`"
+                ],
+                [
+                  "**Cây duyệt `parent[1..7]`**",
+                  "`1:0, 2:6, 3:1, 4:2, 5:1, 6:5, 7:3`",
+                  "`1:0, 2:1, 3:1, 4:2, 5:6, 6:2, 7:3`"
+                ],
+                [
+                  "**Số lời gọi đệ quy**",
+                  "Không đệ quy (dùng vòng `while` + `Stack`)",
+                  "`1 + 2m = 1 + 2×7 = 15` lần *(Bản 2 trong `for` chỉ gọi `n = 7` lần)*"
+                ],
+                [
+                  "**Cách làm hai kết quả giống hệt nhau**",
+                  "Đẩy các láng giềng của `u` vào Stack theo thứ tự **giảm dần `n → 1`**",
+                  "Giữ nguyên duyệt láng giềng tăng dần `1 → n`"
+                ]
+              ]
+            },
+            {
+              "type": "callout",
+              "kind": "info",
+              "title": "4 Quy tắc sống còn khi nộp bài trên hệ thống ELSE CTU (`else.ctu.edu.vn`)",
+              "text": "1) **Bỏ hoặc comment `freopen(...)`:** Máy chấm ELSE cấp dữ liệu qua `stdin` chuẩn; quên xóa `freopen(\"dothi.txt\", \"r\", stdin)` sẽ gây lỗi đọc rỗng / crash 0 điểm.\n2) **Không in chữ trang trí thừa:** Chỉ in đúng các con số theo format đề (tuyệt đối không in thêm `\"Duyet: \"` hay `\"Nhap n: \"`).\n3) **Không khai báo biến thừa (`unused variable`):** Trình chấm ELSE bật cảnh báo lỗi biên dịch nghiêm ngặt — chỉ cần khai báo dư một biến (như `int k;` không dùng) là bài bị **Compile Error**!\n4) **Tránh trùng biến lặp `i` khi duyệt toàn đồ thị:** Vòng `for` ngoài duyệt `i = 1..G.n` gọi `depth_first_search`/`breadth_first_search`, vòng `for` trong duyệt `List` kết quả PHẢI đổi sang biến **`j`** (`for (int j = 1; j <= L.size; j++)`)."
             }
           ]
         }
       ],
       "takeaways": [
         "BFS = Queue (FIFO) → loang theo tầng, tìm đường ít cung nhất. DFS = Stack (LIFO) / Đệ quy → đi sâu hết nhánh.",
-        "DFS dùng Stack đẩy đỉnh kề 1..n sẽ lấy đỉnh lớn nhất ra trước (khác DFS Đệ quy!).",
-        "Luôn bọc vòng for (u = 1..n) if (!mark[u]) để không bỏ sót đỉnh ở các bộ phận liên thông khác."
+        "DFS Stack bản 2 (chỉ push `!mark[v]`) VẪN bị trùng đỉnh trên Stack ⇒ `if (mark[u]) continue;` lúc pop là bắt buộc.",
+        "Cây duyệt `parent[]` (init `-1`, gốc `0`): DFS Stack (LIFO) ghi đè `parent[v] = u` lúc push không cần `Pair`; BFS đánh dấu lúc dequeue (FIFO) PHẢI gác `if (parent[v] == -1) parent[v] = u;`.",
+        "Trên Đồ thị #3 (`7 7`): DFS Stack ra `1→5→6→2→4→3→7`, DFS Đệ quy ra `1→2→4→6→5→3→7`; số lời gọi Đệ quy Bản 1 (ngoài `for`) là `1 + 2m = 15` vs Bản 2 (trong `for`) là `n = 7`.",
+        "Nộp bài ELSE CTU (`else.ctu.edu.vn`): xóa `freopen`, không in chữ thừa, không để biến thừa `unused variable`, và luôn bọc `for (i=1..n)` với biến trong `j` khác `i`."
       ]
     },
     {
@@ -1022,7 +1096,7 @@ const rawData: Omit<SubjectBundle, "subject"> = {
       "title": "Biểu diễn đồ thị bằng C (DSC, MTK, Chuyển đổi & MTĐ-C)",
       "diagram": "representations",
       "vizMode": "repr",
-      "summary": "Cài đặt đầy đủ Danh sách cung (Bài 1–6), Ma trận kề (Bài 7–11), Chuyển đổi biểu diễn (Bài 13–15) và Bổ sung Ma trận đỉnh–cung, Tìm đỉnh bậc lớn nhất, Đọc file.",
+      "summary": "Cài đặt đầy đủ Danh sách cung (Bài 1–6), Ma trận kề (Bài 7–11), Chuyển đổi biểu diễn (Bài 13–15), Ma trận đỉnh–cung và bộ ADT MTĐĐ + List 1-based + đọc file dothi.txt chuẩn Video Bài 1 Thầy Thức.",
       "bugHunt": {
         "title": "Săn lỗi code mẫu Buổi 1 (2 lỗi kinh điển)",
         "buggyCode": "int adjacent(Graph *pG, int u, int v) {\n    for (int e = 0; e < pG->m; e++) {\n        if (pG->edges[e].u == u && pG->edges[e].v == v) return 1;\n        else return 0;\n    }\n    return 0;\n}\nint degree(Graph *pG, int u) { // đồ thị vô hướng có khuyên\n    int d = 0;\n    for (int e = 0; e < pG->m; e++)\n        if (pG->edges[e].u == u || pG->edges[e].v == u) d++;\n    return d;\n}",
@@ -1073,6 +1147,15 @@ const rawData: Omit<SubjectBundle, "subject"> = {
           "sampleIO": "Tìm đỉnh bậc lớn nhất: in `<đỉnh> <bậc>` (ví dụ `2 4`).",
           "trap": "Khi duyệt MTĐ-C, nhớ `break` ngay khi tìm thấy cung chung giữa `x` và `y` để không đẩy trùng `y` vào `List`.",
           "code": "// Ma trận đỉnh–cung: neighbors() trả về List tăng dần, không trùng\nList neighbors(Graph *pG, int x) {\n    List L;\n    make_null(&L);\n    for (int y = 1; y <= pG->n; y++) {\n        if (y == x) continue;\n        for (int e = 1; e <= pG->m; e++) {\n            if (pG->A[x][e] == 1 && pG->A[y][e] == 1) {\n                push_back(&L, y);\n                break;\n            }\n        }\n    }\n    return L;\n}\n\n// Tìm đỉnh có bậc lớn nhất (đọc từ file dt1.txt):\n// freopen(\"dt1.txt\", \"r\", stdin); // Bật khi đọc file / test máy\n// int best_u = 1, max_deg = -1;\n// for (int u = 1; u <= G.n; u++) {\n//     int d = degree(&G, u);\n//     if (d > max_deg) { max_deg = d; best_u = u; } // dùng > ưu tiên đỉnh nhỏ\n// }\n// printf(\"%d %d\\n\", best_u, max_deg);"
+        },
+        {
+          "id": "b1-6",
+          "title": "Bài bổ sung Thầy Thức (Video Bài 1). MTĐĐ + List 1-based (element_at), neighbors() & Đọc file dothi.txt",
+          "kind": "Chương trình hoàn chỉnh",
+          "spec": "Cài đặt đầy đủ bộ ADT **Bài 1 Thầy Thức** cho đơn đồ thị vô hướng bằng Ma trận Đỉnh–Đỉnh (`Graph { int A[20][20]; int n; }`), `List` 1-based (`element_at(i) -> data[i - 1]`), `degree()` và `List neighbors(Graph *G, int x)` trả về láng giềng tăng dần. Đọc **Đồ thị mẫu #1 (`6 8`)** từ file ảo `dothi.txt` bằng `fopen`/`fscanf`/`fclose`, in bậc `deg(x) = d` và danh sách kề `neighbors(x): ...` cho từng đỉnh `1..n`.",
+          "sampleIO": "File dothi.txt (Đồ thị mẫu #1):\n6 8\n2 6 / 6 4 / 5 6 / 1 4 / 1 5 / 2 3 / 2 4 / 4 5\nOutput:\ndeg(1) = 2 ... deg(4) = 4 ... deg(6) = 3\nneighbors(1): 4 5 ... neighbors(4): 1 2 5 6",
+          "trap": "`element_at(&L, i)` truy cập `L->data[i - 1]` (vì `i` chạy từ `1` đến `L.size`). Nhớ gọi `fclose(file)` sau khi đọc xong, và nếu thử nghiệm trên Windows nhớ bật đuôi file để tránh lỗi `dothi.txt.txt`!",
+          "code": "// Xem lời giải đầy đủ được nạp tự động vào C IDE từ CT175_LAB_ENHANCEMENTS[\"b1-6\"]"
         }
       ]
     },
@@ -1083,21 +1166,48 @@ const rawData: Omit<SubjectBundle, "subject"> = {
       "title": "BFS, DFS, Cây duyệt, Liên thông, Chu trình, Phân đôi & Tarjan",
       "diagram": "bfs-dfs-tree",
       "vizMode": "bfs",
-      "summary": "Trọn bộ Bài 1–14 và các bài bổ sung kinh điển: Qua đảo, Tôn Ngộ Không, Thuyền trưởng Haddock, Phân chia đội bóng, Tarjan đếm SCC & Come and Go.",
+      "summary": "Trọn bộ bài kinh điển ELSE CTU (DFS Ngăn xếp, DFS Đệ quy Bản 1, BFS đếm BPLT & dựng cây parent[]) cùng Bài 1–14: Qua đảo, Tôn Ngộ Không, Thuyền trưởng Haddock, Phân chia đội bóng, Tarjan đếm SCC & Come and Go.",
       "bugHunt": {
-        "title": "Săn lỗi code mẫu Buổi 2 (Tarjan & Chu trình)",
-        "buggyCode": "void strong_connect(Graph *pG, int u) {\n    num[u] = min_num[u] = k++;\n    push(&S, u); on_stack[u] = 1;\n    for (int v = 1; v <= pG->n; v++) {\n        if (pG->A[u][v] > 0) {\n            if (num[v] < 0) {\n                strong_connect(pG, v);\n                min_num[u] = min(min_num[u], min_num[v]);\n            } else {\n                min_num[u] = min(min_num[u], num[v]); // BUG Ở ĐÂY!\n            }\n        }\n    }\n    if (num[u] == min_num[u]) {\n        scc++;\n        int w;\n        do { w = pop(&S); } while (w != u); // BUG THỨ 2!\n    }\n}",
-        "answer": "1) Dòng `else` thiếu điều kiện `else if (on_stack[v])` → cung chéo tới SCC cũ đã tách sẽ kéo tụt `min_num[u]` làm gộp nhầm SCC!\n2) Trong vòng `do { w = pop(&S); } while (w != u);` quên đặt lại **`on_stack[w] = 0;`**!"
+        "title": "Săn lỗi code mẫu Buổi 2 (BFS dequeue parent[], trùng biến lặp i & Tarjan)",
+        "buggyCode": "// --- ĐOẠN 1 (BFS đánh dấu lúc DEQUEUE & duyệt toàn đồ thị — Video Thầy Thức) ---\nfor (int i = 1; i <= L.size; i++) {\n    int v = element_at(&L, i);\n    if (mark[v] == 0) {\n        push_queue(&Q, v);\n        parent[v] = u; // BUG 1: Ghi đè giống DFS Stack!\n    }\n}\n// Trong main() duyệt toàn bộ đồ thị không liên thông:\nfor (int i = 1; i <= G.n; i++) {\n    if (mark_bfs[i] == 0) {\n        List bfs = breadth_first_search(&G, i, parent);\n        for (int i = 1; i <= bfs.size; i++) { // BUG 2: Dùng trùng biến i!\n            mark_bfs[element_at(&bfs, i)] = 1;\n        }\n    }\n}\n\n// --- ĐOẠN 2 (Tarjan SCC) ---\nvoid strong_connect(Graph *pG, int u) {\n    num[u] = min_num[u] = k++;\n    push(&S, u); on_stack[u] = 1;\n    for (int v = 1; v <= pG->n; v++) {\n        if (pG->A[u][v] > 0) {\n            if (num[v] < 0) {\n                strong_connect(pG, v);\n                min_num[u] = min(min_num[u], min_num[v]);\n            } else {\n                min_num[u] = min(min_num[u], num[v]); // BUG 3!\n            }\n        }\n    }\n    if (num[u] == min_num[u]) {\n        scc++;\n        int w;\n        do { w = pop(&S); } while (w != u); // BUG 4!\n    }\n}",
+        "answer": "1) **BFS đánh dấu lúc dequeue (FIFO):** Tuyệt đối KHÔNG ghi đè `parent[v] = u;` vì bản sao vào Queue trước được lấy ra trước! Bắt buộc khởi tạo `parent[1..n] = -1` và viết **`if (parent[v] == -1) parent[v] = u;`** (ngược lại trên Đồ thị #2, đỉnh `4, 5, 6` đều bị ghi đè sai cha!).\n2) **Trùng biến lặp `i`:** Vòng `for` trong khai báo trùng `i` (hoặc gán đè `i` khi khai báo `int i` ngoài đầu hàm theo chuẩn C89 của Dev-C++) làm phá vỡ biến chạy `i` của vòng `for` duyệt toàn đồ thị! Luôn dùng biến **`j`** cho vòng trong.\n3) **Tarjan `else`:** Thiếu điều kiện **`else if (on_stack[v])`** → cung chéo tới SCC cũ đã tách sẽ kéo tụt `min_num[u]` làm gộp nhầm SCC!\n4) **Tarjan `pop`:** Trong vòng `do { w = pop(&S); } while (w != u);` quên đặt lại **`on_stack[w] = 0;`**!"
       },
       "exercises": [
         {
-          "id": "b2-1",
-          "title": "Bài 1–2 & 6. BFS toàn bộ đồ thị & Xây dựng cây duyệt (parent[])",
+          "id": "b2-0a",
+          "title": "ELSE CTU (Video 4–5). DFS Ngăn xếp toàn đồ thị & Dựng cây duyệt parent[]",
           "kind": "Chương trình hoàn chỉnh",
-          "spec": "Nhập đồ thị vô hướng `n, m` và `m` cung. Duyệt toàn bộ đồ thị bằng BFS (mỗi BPLT bắt đầu từ đỉnh nhỏ nhất chưa thăm), in thứ tự duyệt hoặc in cây duyệt dạng `u parent[u]` với `parent[gốc] = 0`.",
+          "spec": "Cài đặt `Stack` chuẩn Thầy Thức (`size = 0`, tách `top()` và `void pop()`) và hàm `List depth_first_search(Graph *G, int x, int parent[])` dùng `mark[]` cục bộ. Duyệt toàn đồ thị không liên thông, in dòng 1 là thứ tự duyệt DFS Stack (đẩy kề tăng dần `1→n`), và `n` dòng sau là cây duyệt `u parent[u]` (`parent[gốc] = 0`).",
+          "sampleIO": "Input (Đồ thị mẫu #2 — 7 10):\n7 10 / 1-2, 1-4, 1-5, 2-3, 2-4, 2-6, 4-5, 4-6, 5-6, 5-7\nOutput:\n1 5 7 6 4 2 3\n1 0 / 2 4 / 3 2 / 4 6 / 5 1 / 6 5 / 7 5",
+          "trap": "Không cần `struct Pair`: vì Stack là LIFO nên khi `mark[v] == 0` chỉ cần `push_stack(&S, v); parent[v] = u;` (ghi đè trực tiếp!). BẮT BUỘC giữ `if (mark[u] == 1) continue;` sau khi pop, và nhớ bỏ `freopen` + biến thừa khi nộp ELSE!",
+          "code": "// Xem lời giải đầy đủ được nạp tự động vào C IDE từ CT175_LAB_ENHANCEMENTS[\"b2-0a\"]"
+        },
+        {
+          "id": "b2-0b",
+          "title": "ELSE CTU (Video 6–7). DFS Đệ quy toàn đồ thị (Bản 1 ngoài for) & Dựng cây parent[]",
+          "kind": "Chương trình hoàn chỉnh",
+          "spec": "Cài đặt `void DFS_Recursion(Graph *G, int u, int p)` theo **Bản 1 Thầy Thức** (kiểm tra `if (mark[u] == 1) return;` NGOÀI vòng `for`, dùng mảng toàn cục `mark[]`, `parent[]`) kèm bộ đếm `call_count`. In dòng 1 là thứ tự duyệt toàn đồ thị, dòng 2 là tổng số lời gọi đệ quy (`k + 2m`), và `n` dòng sau là `u parent[u]`. Thử chạy trên **Đồ thị mẫu #3 (`7 7`)** để đối chiếu trực tiếp với `b2-0a`!",
+          "sampleIO": "Input (Đồ thị mẫu #3 — 7 7):\n7 7 / 1-2, 1-3, 1-5, 3-7, 2-4, 2-6, 5-6\nOutput:\n1 2 4 6 5 3 7\n15\n1 0 / 2 1 / 3 1 / 4 2 / 5 6 / 6 2 / 7 3",
+          "trap": "Trên Đồ thị #3 (`7 7`), DFS Đệ quy ra `1→2→4→6→5→3→7` và cây `2:1, 5:6, 6:2` (hoàn toàn khác DFS Stack `1→5→6→2→4→3→7` và cây `2:6, 5:1, 6:5` ở `b2-0a`!), đồng thời gọi đệ quy đúng `1 + 2×7 = 15` lần.",
+          "code": "// Xem lời giải đầy đủ được nạp tự động vào C IDE từ CT175_LAB_ENHANCEMENTS[\"b2-0b\"]"
+        },
+        {
+          "id": "b2-0c",
+          "title": "ELSE CTU (Video 8–9). BFS toàn đồ thị — Thứ tự duyệt, Đếm BPLT & Cây duyệt parent[]",
+          "kind": "Chương trình hoàn chỉnh",
+          "spec": "Cài đặt `Queue` chuẩn Thầy Thức (`front = 0, rear = -1`, tách `top()` và `void pop()`) và `List breadth_first_search(Graph *G, int x, int parent[])` đánh dấu lúc **DEQUEUE**. Duyệt toàn đồ thị không liên thông: in dòng 1 là thứ tự duyệt BFS, dòng 2 là **số bộ phận liên thông (BPLT)**, và `n` dòng sau là cây duyệt `u parent[u]` (khởi tạo `parent[1..n] = -1`).",
+          "sampleIO": "Input (Đồ thị mẫu #2 — 7 10):\n7 10 / 1-2, 1-4, 1-5, 2-3, 2-4, 2-6, 4-5, 4-6, 5-6, 5-7\nOutput:\n1 2 4 5 3 6 7\n1\n1 0 / 2 1 / 3 2 / 4 1 / 5 1 / 6 2 / 7 5",
+          "trap": "Bẫy sống còn của BFS đánh dấu lúc dequeue: **KHÔNG được ghi đè `parent[v] = u`** như DFS Stack! Phải viết **`if (parent[v] == -1) parent[v] = u;`** và cấp `MAX_Element` đủ lớn (tránh tràn `Queue[40]`).",
+          "code": "// Xem lời giải đầy đủ được nạp tự động vào C IDE từ CT175_LAB_ENHANCEMENTS[\"b2-0c\"]"
+        },
+        {
+          "id": "b2-1",
+          "title": "Bài 1–2 & 6. BFS tối ưu (đánh dấu lúc Enqueue) & Xây dựng cây duyệt (parent[])",
+          "kind": "Chương trình hoàn chỉnh",
+          "spec": "Nhập đồ thị vô hướng `n, m` và `m` cung. Duyệt toàn bộ đồ thị bằng BFS tối ưu (đánh dấu ngay lúc đẩy vào Queue, mỗi BPLT bắt đầu từ đỉnh nhỏ nhất chưa thăm), khởi tạo tường minh `parent[1..n] = -1`, và in cây duyệt dạng `u parent[u]` với `parent[gốc] = 0`.",
           "sampleIO": "Input:\n4 3\n1 2\n1 3\n2 4\nOutput cây duyệt:\n1 0\n2 1\n3 1\n4 2",
-          "trap": "Nhớ đặt `mark[v] = 1; parent[v] = u;` NGAY khi đẩy `v` vào Queue để tránh 1 đỉnh bị đẩy vào hàng đợi nhiều lần.",
-          "code": "#include <stdio.h>\n#define MAX_N 105\n\ntypedef struct { int n, m, A[MAX_N][MAX_N]; } Graph;\ntypedef struct { int data[MAX_N * 5], front, rear; } Queue;\nvoid init_q(Queue *Q) { Q->front = 0; Q->rear = -1; }\nint empty_q(Queue *Q) { return Q->front > Q->rear; }\nvoid push_q(Queue *Q, int x) { Q->data[++Q->rear] = x; }\nint pop_q(Queue *Q) { return Q->data[Q->front++]; }\n\nint mark[MAX_N], parent[MAX_N];\n\nvoid bfs(Graph *pG, int s) {\n    Queue Q; init_q(&Q);\n    mark[s] = 1; parent[s] = 0; push_q(&Q, s);\n    while (!empty_q(&Q)) {\n        int u = pop_q(&Q);\n        // printf(\"%d\\n\", u); // Bật dòng này nếu đề yêu cầu in thứ tự duyệt\n        for (int v = 1; v <= pG->n; v++) {\n            if (pG->A[u][v] > 0 && !mark[v]) {\n                mark[v] = 1; parent[v] = u; push_q(&Q, v);\n            }\n        }\n    }\n}\n\nint main() {\n    Graph G = {0}; int n, m, u, v;\n    scanf(\"%d%d\", &n, &m); G.n = n;\n    for (int i = 0; i < m; i++) { scanf(\"%d%d\", &u, &v); G.A[u][v] = G.A[v][u] = 1; }\n    for (u = 1; u <= n; u++) if (!mark[u]) bfs(&G, u);\n    for (u = 1; u <= n; u++) printf(\"%d %d\\n\", u, parent[u]);\n    return 0;\n}"
+          "trap": "So với `b2-0c` (đánh dấu lúc dequeue), việc đặt `mark[v] = 1; parent[v] = u;` NGAY lúc enqueue giúp mỗi đỉnh vào Queue đúng 1 lần, không bị trùng và tránh tràn hàng đợi.",
+          "code": "#include <stdio.h>\n#define MAX_N 105\n\ntypedef struct { int n, m, A[MAX_N][MAX_N]; } Graph;\ntypedef struct { int data[MAX_N * 5], front, rear; } Queue;\nvoid init_q(Queue *Q) { Q->front = 0; Q->rear = -1; }\nint empty_q(Queue *Q) { return Q->front > Q->rear; }\nvoid push_q(Queue *Q, int x) { Q->data[++Q->rear] = x; }\nint pop_q(Queue *Q) { return Q->data[Q->front++]; }\n\nint mark[MAX_N], parent[MAX_N];\n\nvoid bfs(Graph *pG, int s) {\n    Queue Q; init_q(&Q);\n    mark[s] = 1; parent[s] = 0; push_q(&Q, s);\n    while (!empty_q(&Q)) {\n        int u = pop_q(&Q);\n        // printf(\"%d\\n\", u); // Bật dòng này nếu đề yêu cầu in thứ tự duyệt\n        for (int v = 1; v <= pG->n; v++) {\n            if (pG->A[u][v] > 0 && !mark[v]) {\n                mark[v] = 1; parent[v] = u; push_q(&Q, v);\n            }\n        }\n    }\n}\n\nint main() {\n    Graph G = {0}; int n, m, u, v;\n    scanf(\"%d%d\", &n, &m); G.n = n;\n    for (int i = 0; i < m; i++) { scanf(\"%d%d\", &u, &v); G.A[u][v] = G.A[v][u] = 1; }\n    for (u = 1; u <= n; u++) parent[u] = -1;\n    for (u = 1; u <= n; u++) if (!mark[u]) bfs(&G, u);\n    for (u = 1; u <= n; u++) printf(\"%d %d\\n\", u, parent[u]);\n    return 0;\n}"
         },
         {
           "id": "b2-2",
@@ -2013,6 +2123,95 @@ const rawData: Omit<SubjectBundle, "subject"> = {
       ],
       "answer": 0,
       "explain": "Ngay khi không gán nhãn tới `t` được nữa, tập `S = {u | labels[u].dir != 0}` chứa `s` và `T = {u | labels[u].dir == 0}` chứa `t`. Mọi cung đi từ `S → T` lúc đó đều đã bão hòa (`F == C`) và mọi cung ngược `T → S` đều có `F == 0`!"
+    },
+    {
+      "id": 49,
+      "chapter": 1,
+      "set": "set-co-ban",
+      "q": "Trong bộ ADT `List` chuẩn Bài 1 Thầy Thức (`struct { int data[MAX_Length]; int size; }`), vì sao hàm `element_at(List *L, int i)` trả về `L->data[i - 1]` và vòng lặp duyệt chạy `for (i = 1; i <= L.size; i++)`?",
+      "options": [
+        "Vì phần tử đầu tiên của `List` quy ước ở vị trí `i = 1` (1-based), nhưng mảng C `data[]` lại đánh chỉ số bắt đầu từ `0` (`0 .. size - 1`)",
+        "Vì `push_back` lưu phần tử bắt đầu từ chỉ số `1` và bỏ trống `data[0]`",
+        "Vì `L->size` luôn lớn hơn số phần tử thực tế đúng 1 đơn vị",
+        "Để tránh phải kiểm tra điều kiện `L->size == 0`"
+      ],
+      "answer": 0,
+      "explain": "`push_back` đặt phần tử thứ nhất vào `data[0]` (rồi tăng `size` lên 1). Khi quy ước gọi phần tử thứ `i` theo kiểu toán học 1-based (`i = 1..L.size`), `element_at(L, i)` phải ánh xạ về `L->data[i - 1]`."
+    },
+    {
+      "id": 50,
+      "chapter": 1,
+      "set": "set-co-ban",
+      "trap": true,
+      "q": "Khi nộp bài C lên hệ thống chấm tự động **ELSE CTU (`else.ctu.edu.vn`)**, hai lỗi kỹ thuật nào sau đây dễ làm bài bị 0 điểm hoặc báo lỗi biên dịch dù chạy đúng trên máy cá nhân?",
+      "options": [
+        "Dùng `scanf` thay vì `fscanf`, và đặt tên hàm `neighbors`",
+        "Quên xóa/comment dòng `freopen(\"dothi.txt\", \"r\", stdin);` và khai báo biến thừa không sử dụng (`unused variable`)",
+        "Dùng mảng `A[20][20]` có chỉ số từ `1` đến `n`",
+        "Viết nhiều hàm con trước hàm `main()`"
+      ],
+      "answer": 1,
+      "explain": "Hệ thống ELSE cung cấp dữ liệu qua `stdin` chuẩn (không có file `dothi.txt` cục bộ) nên quên bỏ `freopen` sẽ làm chương trình đọc rỗng/lỗi; đồng thời ELSE biên dịch nghiêm ngặt và báo lỗi ngay nếu còn biến khai báo dư không dùng (`unused variable`) hoặc in chữ thừa như `\"Duyet: \"`."
+    },
+    {
+      "id": 51,
+      "chapter": 2,
+      "set": "set-co-ban",
+      "trap": true,
+      "q": "Cho **Đồ thị mẫu #3** (`n = 7, m = 7` gồm các cạnh vô hướng: `1-2, 1-3, 1-5, 3-7, 2-4, 2-6, 5-6`). Xuất phát từ đỉnh `1` và xét láng giềng tăng dần `1 → n`, thứ tự duyệt của **DFS Ngăn xếp (Stack)** và **DFS Đệ quy** lần lượt là gì?",
+      "options": [
+        "Cả hai đều ra `1 → 2 → 4 → 6 → 5 → 3 → 7`",
+        "DFS Stack: `1 → 5 → 6 → 2 → 4 → 3 → 7` ; DFS Đệ quy: `1 → 2 → 4 → 6 → 5 → 3 → 7`",
+        "DFS Stack: `1 → 2 → 4 → 6 → 5 → 3 → 7` ; DFS Đệ quy: `1 → 5 → 6 → 2 → 4 → 3 → 7`",
+        "DFS Stack: `1 → 2 → 3 → 5 → 4 → 6 → 7` ; DFS Đệ quy: `1 → 5 → 3 → 7 → 2 → 6 → 4`"
+      ],
+      "answer": 1,
+      "explain": "Từ `1`, láng giềng tăng dần là `{2, 3, 5}`: DFS Stack đẩy `2, 3, 5` lên Stack (LIFO) nên pop `5` trước ⇒ `1 → 5 → 6 → 2 → 4 → 3 → 7` (cây `2:6, 5:1, 6:5`); còn DFS Đệ quy gọi `2` trước ⇒ `1 → 2 → 4 → 6 → 5 → 3 → 7` (cây `2:1, 5:6, 6:2`)!"
+    },
+    {
+      "id": 52,
+      "chapter": 2,
+      "set": "set-co-ban",
+      "trap": true,
+      "q": "Trong **DFS Ngăn xếp phiên bản cập nhật** (chỉ đẩy láng giềng `v` vào Stack khi `if (mark[v] == 0)`), ta có thể BỎ dòng `if (mark[u] == 1) continue;` ngay sau khi pop `u` khỏi Stack không? Vì sao?",
+      "options": [
+        "Có thể bỏ vì `if (mark[v] == 0)` đã đảm bảo mỗi đỉnh chỉ được đẩy vào Stack đúng 1 lần",
+        "KHÔNG thể bỏ! Vì ta chỉ đánh dấu `mark[u] = 1` lúc POP, nên một đỉnh `v` chưa kịp pop vẫn có thể bị nhiều đỉnh khác nhau cùng đẩy trùng vào Stack",
+        "Chỉ cần giữ khi đồ thị có khuyên `(u, u)`",
+        "Có thể bỏ nếu đồ thị là vô hướng liên thông"
+      ],
+      "answer": 1,
+      "explain": "Vì `mark[v]` vẫn bằng `0` suốt thời gian `v` nằm chờ trong Stack chưa được pop, các đỉnh kề khác của `v` (như `1` và `5` cùng đẩy `4, 6` trên Đồ thị #2) vẫn tiếp tục đẩy thêm bản sao của `v` vào Stack! Bỏ `if (mark[u] == 1) continue;` sẽ làm duyệt lặp cùng 1 đỉnh nhiều lần."
+    },
+    {
+      "id": 53,
+      "chapter": 2,
+      "set": "set-co-ban",
+      "trap": true,
+      "q": "Khi cài đặt **BFS đánh dấu `mark[u] = 1` lúc DEQUEUE** (theo Video Bài 3 Thầy Thức) để dựng cây duyệt `parent[]` (khởi tạo `-1`), điều gì xảy ra nếu ta viết `parent[v] = u;` trực tiếp (giống DFS Stack) mà QUÊN kiểm tra `if (parent[v] == -1)`?",
+      "options": [
+        "Kết quả cây duyệt vẫn đúng hoàn toàn như DFS Stack",
+        "Cây duyệt bị SAI vì `v` vào Queue nhiều lần và đỉnh đứng sau trong Queue sẽ ghi đè mất đỉnh cha thật ở tầng trước (trái nguyên tắc FIFO)",
+        "Chương trình bị lặp vô hạn trong vòng `while`",
+        "Chỉ sai ở đỉnh gốc `parent[1]`"
+      ],
+      "answer": 1,
+      "explain": "Trái ngược với Stack (LIFO — bản sao đẩy sau cùng pop trước nên ghi đè `parent[v] = u` là đúng), Queue là FIFO (bản sao vào đầu tiên được lấy ra trước)! Trên Đồ thị #2, nếu ghi đè trong BFS dequeue thì `parent[4]` bị `2` đè mất `1`, `parent[5]` bị `4` đè mất `1`, `parent[6]` bị `5` đè mất `2`. Bắt buộc viết `if (parent[v] == -1) parent[v] = u;`!"
+    },
+    {
+      "id": 54,
+      "chapter": 2,
+      "set": "set-co-ban",
+      "trap": true,
+      "q": "Trên một đơn đồ thị vô hướng liên thông có `n` đỉnh và `m` cạnh (ví dụ Đồ thị #3: `n = 7, m = 7`), tổng số lời gọi hàm đệ quy của **DFS Đệ quy Bản 1** (`if (mark[u] == 1) return;` NGOÀI vòng `for`) so với **Bản 2** (kiểm tra `if (!mark[v])` TRONG vòng `for`) là bao nhiêu?",
+      "options": [
+        "Bản 1: `n` lần (`7`) — Bản 2: `1 + 2m` lần (`15`)",
+        "Bản 1: `1 + m` lần (`8`) — Bản 2: `n` lần (`7`)",
+        "Bản 1: `1 + 2m` lần (`15`) — Bản 2: `n` lần (`7`)",
+        "Cả hai phiên bản đều gọi đúng `n + m` lần (`14`)"
+      ],
+      "answer": 2,
+      "explain": "Ở Bản 1 (Video 6 Thầy Thức), ngoài 1 lời gọi gốc đầu tiên, mỗi cạnh vô hướng `(u, v)` sinh ra 2 lời gọi đệ quy (từ `u` sang `v` và từ `v` quay sang `u`, một trong hai bị `return` sớm) ⇒ tổng đúng `1 + 2m` lần (`1 + 2×7 = 15`, tổng quát `k + 2m` với `k` BPLT). Ở Bản 2, chỉ gọi khi `!mark[v]` nên mỗi đỉnh gọi đúng 1 lần (`n = 7`)."
     }
   ],
   "flashcards": [
@@ -2278,6 +2477,44 @@ const rawData: Omit<SubjectBundle, "subject"> = {
       "type": "qa",
       "q": "Khi tính khả năng thông qua `C(S, T)` của lát cắt, có cộng cung đi ngược từ `T → S` không?",
       "a": "KHÔNG! Chỉ cộng `C[u][v]` của các cung đi đúng chiều từ `u ∈ S` sang `v ∈ T`."
+    },
+    {
+      "id": 37,
+      "chapter": 1,
+      "type": "qa",
+      "q": "Trình bày bộ ADT `List` 1-based chuẩn Bài 1 Thầy Thức và cách viết `neighbors(Graph *G, int x)` cho Ma trận kề?",
+      "a": "• `List { int data[MAX_Length]; int size; }`: `make_null` (`size = 0`), `push_back` (`data[size++] = x`), **`element_at(L, i)` trả về `L->data[i - 1]`** (duyệt `i = 1..L.size`).\n• `neighbors(G, x)`: lặp `i = 1..G->n`, nếu `adjacent(G, x, i)` thì `push_back(&L, i)` — tự động sắp tăng dần!",
+      "note": "Trong Bài 1 Thầy Thức, đơn đồ thị vô hướng chỉ lưu `Graph { A[20][20]; int n; }` (không cần `m`)."
+    },
+    {
+      "id": 38,
+      "chapter": 1,
+      "type": "qa",
+      "q": "So sánh 2 cách đọc file C (`fopen` vs `freopen`) và 4 quy tắc sống còn khi nộp bài lên ELSE CTU (`else.ctu.edu.vn`)?",
+      "a": "• `FILE *f = fopen(\"dothi.txt\", \"r\"); fscanf(f, ...); fclose(f);` (độc lập `stdin`) vs `freopen(\"dothi.txt\", \"r\", stdin);` + `scanf(...)` (nhanh khi test máy).\n• 4 quy tắc ELSE: (1) Xóa/comment `freopen`, (2) Không in chữ trang trí thừa, (3) Không khai báo biến thừa (`unused variable`), (4) Lưu `.c` (không `.cpp`) và bật đuôi file Windows tránh `dothi.txt.txt`."
+    },
+    {
+      "id": 39,
+      "chapter": 2,
+      "type": "blank",
+      "q": "Điền khuyết (Quy tắc LIFO vs FIFO dựng cây `parent[]`, init `-1`): Trong DFS Stack (Video 5) khi `mark[v] == 0`, ta [ ... ] không cần `Pair`; còn trong BFS đánh dấu lúc dequeue (Video 9), ta BẮT BUỘC viết [ ... ].",
+      "a": "ghi đè `parent[v] = u;` trực tiếp lúc push; `if (parent[v] == -1) parent[v] = u;`",
+      "full": "Trong DFS Stack (LIFO), bản sao đẩy sau cùng pop trước nên ghi đè `parent[v] = u;` trực tiếp lúc push (không cần struct Pair); còn trong BFS đánh dấu lúc dequeue (FIFO), bản sao vào đầu tiên lấy ra trước nên BẮT BUỘC viết `if (parent[v] == -1) parent[v] = u;`!"
+    },
+    {
+      "id": 40,
+      "chapter": 2,
+      "type": "qa",
+      "q": "Tại sao DFS Stack bản cập nhật (đã có `if (mark[v] == 0)` trước khi push) vẫn BẮT BUỘC phải giữ `if (mark[u] == 1) continue;` sau khi pop?",
+      "a": "Vì `mark[u]` chỉ được gán `= 1` tại thời điểm POP, nên một đỉnh `v` đang nằm chờ trong Stack (`mark[v]` vẫn `= 0`) vẫn có thể bị nhiều đỉnh kề khác đẩy trùng thêm nhiều lần vào Stack trước khi nó được pop.",
+      "note": "Hiện tượng tương tự cũng xảy ra trong BFS đánh dấu lúc dequeue (Video 8–9)."
+    },
+    {
+      "id": 41,
+      "chapter": 2,
+      "type": "qa",
+      "q": "Vì sao DFS Stack/BFS nên dùng `mark[]` cục bộ trả về `List`, còn DFS Đệ quy bắt buộc dùng `mark[]`/`parent[]` toàn cục? Và số lời gọi Đệ quy Bản 1 vs Bản 2 là bao nhiêu?",
+      "a": "• DFS Stack/BFS chạy trong 1 lời gọi duy nhất nên để `mark[]` cục bộ + trả `List` rất mô-đun (`main()` dùng `mark_dfs[]`/`mark_bfs[]` riêng với biến vòng trong `j` khác `i`).\n• DFS Đệ quy tự gọi chính nó nhiều lần — nếu khai báo cục bộ sẽ bị tạo mới/reset liên tục!\n• Số lời gọi trên đồ thị vô hướng liên thông `(n, m)`: Bản 1 (kiểm tra NGOÀI `for`) = **`1 + 2m`** (Đồ thị #3: `15`), Bản 2 (kiểm tra TRONG `for`) = **`n`** (`7`)."
     }
   ],
   "handbook": {
@@ -2436,6 +2673,12 @@ const rawData: Omit<SubjectBundle, "subject"> = {
         "title": "Khung 3: DSU (Union-Find) siêu ngắn cho Kruskal (Buổi 5)",
         "filename": "dsu_kruskal.c",
         "code": "int parent[MAX_N];\nint findRoot(int u) {\n    while (parent[u] != u) u = parent[u];\n    return u;\n}\n// Trong main():\n// for (int u = 1; u <= n; u++) parent[u] = u;\n// int ru = findRoot(u), rv = findRoot(v);\n// if (ru != rv) { parent[rv] = ru; /* chọn cạnh (u, v) */ }"
+      },
+      {
+        "language": "c",
+        "title": "Khung 4: Bộ ADT chuẩn Thầy Thức — List 1-based, Stack, Queue (top/pop) & neighbors() MTK",
+        "filename": "thay_thuc_adt_full.c",
+        "code": "#include <stdio.h>\n#define MAX_Vertices 105\n#define MAX_Length   105\n#define MAX_Element  505 // Đừng để 40 khi BFS đánh dấu lúc dequeue trên đồ thị dày!\n\ntypedef struct { int A[MAX_Vertices][MAX_Vertices]; int n; } Graph;\ntypedef struct { int data[MAX_Length]; int size; } List;\ntypedef struct { int data[MAX_Element]; int size; } Stack;\ntypedef struct { int data[MAX_Element]; int front, rear; } Queue;\n\n// --- LIST 1-BASED (duyệt i = 1..L.size, truy cập data[i - 1]) ---\nvoid make_null(List *L) { L->size = 0; }\nvoid push_back(List *L, int x) { L->data[L->size++] = x; }\nint element_at(List *L, int i) { return L->data[i - 1]; }\n\n// --- STACK kiểu Thầy Thức (tách top & void pop) ---\nvoid make_null_stack(Stack *S) { S->size = 0; }\nvoid push_stack(Stack *S, int x) { S->data[S->size++] = x; }\nint top_stack(Stack *S) { return S->data[S->size - 1]; }\nvoid pop_stack(Stack *S) { S->size--; }\nint empty_stack(Stack *S) { return S->size == 0; }\n\n// --- QUEUE kiểu Thầy Thức (tách top & void pop) ---\nvoid make_null_queue(Queue *Q) { Q->front = 0; Q->rear = -1; }\nvoid push_queue(Queue *Q, int x) { Q->data[++Q->rear] = x; }\nint top_queue(Queue *Q) { return Q->data[Q->front]; }\nvoid pop_queue(Queue *Q) { Q->front++; }\nint empty_queue(Queue *Q) { return Q->front > Q->rear; }\n\n// --- GRAPH MTK & neighbors() trả về láng giềng tăng dần ---\nvoid init_Graph(Graph *G, int n) {\n    G->n = n;\n    for (int i = 1; i <= n; i++)\n        for (int j = 1; j <= n; j++) G->A[i][j] = 0;\n}\nvoid add_edge(Graph *G, int x, int y) { G->A[x][y] = 1; G->A[y][x] = 1; }\nint adjacent(Graph *G, int x, int y) { return G->A[x][y] != 0; }\nList neighbors(Graph *G, int x) {\n    List L; make_null(&L);\n    for (int i = 1; i <= G->n; i++) if (adjacent(G, x, i)) push_back(&L, i);\n    return L;\n}"
       }
     ],
     "errata": [
@@ -2510,12 +2753,32 @@ const rawData: Omit<SubjectBundle, "subject"> = {
         "chapter": 5,
         "title": "Cài Prim nhầm công thức Dijkstra (`pi[u] + W[u][v]`) & Cung nghịch Ford–Fulkerson",
         "detail": "Prim chỉ so sánh `W[u][v] < pi[v]`. Còn trong Ford–Fulkerson, nhãn âm `dir < 0` phải giảm luồng trên **`F[v][p] -= sigma`** (không phải `F[p][v]`)!"
+      },
+      {
+        "id": "B13",
+        "chapter": 2,
+        "title": "Ghi đè nhầm `parent[v]` trong BFS đánh dấu lúc dequeue & Bẫy tràn `Queue[40]`",
+        "detail": "Khác với DFS Stack (LIFO ghi đè `parent[v] = u`), BFS đánh dấu lúc dequeue (Video 8–9) là FIFO và đẩy trùng đỉnh vào Queue ⇒ BẮT BUỘC khởi tạo `parent[1..n] = -1` và gác **`if (parent[v] == -1) parent[v] = u;`**. Đồng thời không nên để `MAX_Element = 40` cho mảng Queue không vòng vì số phần tử bị đẩy trùng có thể lên tới `O(m)` gây tràn mảng!"
+      },
+      {
+        "id": "B14",
+        "chapter": 1,
+        "title": "Bẫy nộp bài ELSE CTU (`unused variable`, quên bỏ `freopen`) & Trùng biến lặp `i`",
+        "detail": "Khi nộp lên `else.ctu.edu.vn`: (1) Quên xóa/comment `freopen(\"dothi.txt\", \"r\", stdin);` khiến máy chấm đọc rỗng; (2) Khai báo biến thừa không dùng (`unused variable`) bị ELSE báo lỗi biên dịch; (3) In chữ thừa (`\"Duyet:\"`); (4) Dùng trùng biến lặp `i` giữa vòng `for` duyệt toàn đồ thị và vòng `for` duyệt `List` kết quả (hãy dùng biến `j` cho vòng trong!)."
       }
     ],
     "sources": [
       {
         "title": "CT175 — Lý thuyết đồ thị (Thầy Thức)",
         "detail": "Hệ thống Moodle thực hành Khoa KHMT — Trường CNTT&TT, Đại học Cần Thơ (thkhmt.ctu.edu.vn), 13 tuần học & 6 buổi thực hành bằng C thuần."
+      },
+      {
+        "title": "Playlist YouTube: Lý thuyết đồ thị — Thầy Võ Trí Thức (CTU)",
+        "detail": "Trọn bộ 9 video giảng giải chi tiết (6 giờ 54 phút) về Ma trận Đỉnh–Đỉnh, List 1-based, DFS Ngăn xếp, DFS Đệ quy, Dựng cây duyệt & BFS: https://www.youtube.com/playlist?list=PLQR5IJqntFProvKkCOpoNOdkal-nh6yqB"
+      },
+      {
+        "title": "Hệ thống thực hành trực tuyến ELSE CTU",
+        "detail": "Cổng nộp bài & chấm tự động C chuẩn học phần CT175 Đại học Cần Thơ (TS. Phạm Nguyên Khang): https://else.ctu.edu.vn/"
       },
       {
         "title": "Kenneth H. Rosen — Discrete Mathematics and Its Applications",

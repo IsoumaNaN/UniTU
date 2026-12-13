@@ -3,7 +3,7 @@
  * Pure TypeScript (zero DOM/Cytoscape dependencies) for clean UI rendering & Vitest testing.
  *
  * Covers all 10 algorithm modes + Live Representation Lab metadata:
- *  - bfs, dfs (rec | stack), color (cycle | bipartite), tarjan,
+ *  - bfs (enqueue | dequeue), dfs (rec | rec-outer | stack), color (cycle | bipartite), tarjan,
  *    dijkstra, bellman (neg | negcycle), topo, cpm, mst (kruskal | prim), maxflow
  */
 
@@ -22,11 +22,18 @@ export type GraphVizMode =
 
 export type AlgoVizMode = Exclude<GraphVizMode, "repr">;
 
-export type DfsVariant = "rec" | "stack";
+export type BfsVariant = "enqueue" | "dequeue";
+export type DfsVariant = "rec" | "rec-outer" | "stack";
 export type ColorVariant = "cycle" | "bipartite";
 export type BellmanVariant = "neg" | "negcycle";
 export type MstVariant = "kruskal" | "prim";
-export type AlgoVariant = DfsVariant | ColorVariant | BellmanVariant | MstVariant;
+export type AlgoVariant = BfsVariant | DfsVariant | ColorVariant | BellmanVariant | MstVariant;
+
+export type TraversalPresetId =
+  | "default"
+  | "thay-thuc-2"
+  | "thay-thuc-2-disc"
+  | "thay-thuc-3";
 
 export type NodeVisualState =
   | "idle"
@@ -99,6 +106,11 @@ export interface AlgoStep {
 export interface AlgoResultMeta {
   order?: number[];
   parent?: number[];
+  recursiveCalls?: number;
+  earlyReturns?: number;
+  components?: number;
+  queueIterations?: number;
+  duplicateSkips?: number;
   hasCycle?: boolean;
   isBipartite?: boolean;
   sccs?: number[][];
@@ -177,14 +189,24 @@ export interface GraphVizModeMeta {
 
 export const GRAPH_VIZ_MODES: GraphVizModeMeta[] = [
   { id: "repr", label: "1. Biểu diễn sống", shortLabel: "Biểu diễn", supportsCustom: false },
-  { id: "bfs", label: "2. BFS (Queue)", shortLabel: "BFS", supportsCustom: true },
+  {
+    id: "bfs",
+    label: "2. BFS (Queue)",
+    shortLabel: "BFS",
+    sub: [
+      { id: "enqueue", label: "Đánh dấu lúc Enqueue (tối ưu)" },
+      { id: "dequeue", label: "Đánh dấu lúc Dequeue (Video Thầy Thức)" },
+    ],
+    supportsCustom: true,
+  },
   {
     id: "dfs",
     label: "3. DFS (Đệ quy / Stack)",
     shortLabel: "DFS",
     sub: [
-      { id: "rec", label: "Đệ quy (1→n)" },
-      { id: "stack", label: "Stack (đẩy 1→n)" },
+      { id: "rec", label: "Đệ quy Bản 2 (trong for — n lần gọi)" },
+      { id: "rec-outer", label: "Đệ quy Bản 1 Thầy Thức (ngoài for — 1+2m lần gọi)" },
+      { id: "stack", label: "Stack Thầy Thức (1→n, ghi đè parent)" },
     ],
     supportsCustom: true,
   },
@@ -574,7 +596,7 @@ function edgeMatchesUndirected(
 }
 
 /* ============================================================================
-   SHARED DEFAULT TRAVERSAL GRAPH (BFS & DFS)
+   SHARED TRAVERSAL PRESETS (BFS & DFS — DEFAULT + THẦY THỨC CTU PLAYLIST)
    ============================================================================ */
 
 const TRAV_NODES: CustomGraphNodePos[] = [
@@ -599,11 +621,205 @@ const TRAV_EDGES: CustomGraphEdge[] = [
   { u: 6, v: 7, w: 1 },
 ];
 
+// Đồ thị #2 Thầy Thức (7đ, 10c — DFS Stack & BFS): planar diamond layout, zero crossings
+const THAY_THUC_2_NODES: CustomGraphNodePos[] = [
+  { id: 1, x: 130, y: 165 },
+  { id: 2, x: 295, y: 55 },
+  { id: 3, x: 470, y: 55 },
+  { id: 4, x: 295, y: 165 },
+  { id: 5, x: 295, y: 275 },
+  { id: 6, x: 470, y: 165 },
+  { id: 7, x: 470, y: 275 },
+];
+
+const THAY_THUC_2_EDGES: CustomGraphEdge[] = [
+  { u: 1, v: 2, w: 1 },
+  { u: 1, v: 4, w: 1 },
+  { u: 1, v: 5, w: 1 },
+  { u: 2, v: 3, w: 1 },
+  { u: 2, v: 4, w: 1 },
+  { u: 2, v: 6, w: 1 },
+  { u: 4, v: 5, w: 1 },
+  { u: 4, v: 6, w: 1 },
+  { u: 5, v: 6, w: 1 },
+  { u: 5, v: 7, w: 1 },
+];
+
+// Đồ thị #2 Thầy Thức Không liên thông (9đ, 11c — thêm cạnh 8-9 tách biệt rõ 2 BPLT)
+const THAY_THUC_2_DISC_NODES: CustomGraphNodePos[] = [
+  { id: 1, x: 110, y: 165 },
+  { id: 2, x: 270, y: 55 },
+  { id: 3, x: 435, y: 55 },
+  { id: 4, x: 270, y: 165 },
+  { id: 5, x: 270, y: 275 },
+  { id: 6, x: 435, y: 165 },
+  { id: 7, x: 435, y: 275 },
+  { id: 8, x: 600, y: 105 },
+  { id: 9, x: 600, y: 225 },
+];
+
+const THAY_THUC_2_DISC_EDGES: CustomGraphEdge[] = [
+  ...THAY_THUC_2_EDGES,
+  { u: 8, v: 9, w: 1 },
+];
+
+// Đồ thị #3 Thầy Thức (7đ, 7c — So sánh DFS Stack vs DFS Đệ quy): zero crossings
+const THAY_THUC_3_NODES: CustomGraphNodePos[] = [
+  { id: 1, x: 120, y: 165 },
+  { id: 2, x: 285, y: 75 },
+  { id: 3, x: 285, y: 275 },
+  { id: 4, x: 470, y: 55 },
+  { id: 5, x: 285, y: 175 },
+  { id: 6, x: 470, y: 155 },
+  { id: 7, x: 470, y: 275 },
+];
+
+const THAY_THUC_3_EDGES: CustomGraphEdge[] = [
+  { u: 1, v: 2, w: 1 },
+  { u: 1, v: 3, w: 1 },
+  { u: 1, v: 5, w: 1 },
+  { u: 3, v: 7, w: 1 },
+  { u: 2, v: 4, w: 1 },
+  { u: 2, v: 6, w: 1 },
+  { u: 5, v: 6, w: 1 },
+];
+
+export interface TraversalPresetMeta {
+  id: TraversalPresetId;
+  label: string;
+  shortLabel: string;
+  description: string;
+  autoFullGraph?: boolean;
+  graph: CustomGraphInput;
+}
+
+export const TRAVERSAL_PRESETS: TraversalPresetMeta[] = [
+  {
+    id: "default",
+    label: "Mặc định (7đ, 9c)",
+    shortLabel: "Mặc định (7đ, 9c)",
+    description: "Đồ thị chuẩn 7 đỉnh, 9 cạnh mặc định của UniTU.",
+    graph: {
+      n: 7,
+      m: 9,
+      directed: false,
+      weighted: false,
+      edges: TRAV_EDGES,
+      nodes: TRAV_NODES,
+    },
+  },
+  {
+    id: "thay-thuc-2",
+    label: "Thầy Thức #2 (7đ, 10c)",
+    shortLabel: "Thầy Thức #2 (7đ, 10c)",
+    description: "Đồ thị #2 trong Bài 2 & Bài 3 Thầy Thức CTU — chạy tay DFS Stack (1→5→7→6→4→2→3) & BFS (1→2→4→5→3→6→7).",
+    graph: {
+      n: 7,
+      m: 10,
+      directed: false,
+      weighted: false,
+      edges: THAY_THUC_2_EDGES,
+      nodes: THAY_THUC_2_NODES,
+    },
+  },
+  {
+    id: "thay-thuc-2-disc",
+    label: "Thầy Thức #2 Không liên thông (9đ, 11c)",
+    shortLabel: "Thầy Thức #2 KLT (9đ, 11c)",
+    description: "Đồ thị #2 mở rộng thêm cạnh 8-9 tạo 2 bộ phận liên thông {1..7} và {8, 9} — tự bật Duyệt toàn đồ thị.",
+    autoFullGraph: true,
+    graph: {
+      n: 9,
+      m: 11,
+      directed: false,
+      weighted: false,
+      edges: THAY_THUC_2_DISC_EDGES,
+      nodes: THAY_THUC_2_DISC_NODES,
+    },
+  },
+  {
+    id: "thay-thuc-3",
+    label: "Thầy Thức #3 (7đ, 7c)",
+    shortLabel: "Thầy Thức #3 (7đ, 7c)",
+    description: "Đồ thị #3 trong Bài 2 (4/6 & 5/6) — So sánh trực diện DFS Stack (1→5→6→2→4→3→7) vs DFS Đệ quy (1→2→4→6→5→3→7) & số lời gọi 1+2m=15 vs n=7.",
+    graph: {
+      n: 7,
+      m: 7,
+      directed: false,
+      weighted: false,
+      edges: THAY_THUC_3_EDGES,
+      nodes: THAY_THUC_3_NODES,
+    },
+  },
+];
+
+export function getTraversalPreset(id: TraversalPresetId): TraversalPresetMeta {
+  return TRAVERSAL_PRESETS.find((p) => p.id === id) ?? TRAVERSAL_PRESETS[0];
+}
+
+export function formatCustomGraphText(graph: CustomGraphInput): string {
+  const lines = [
+    `${graph.n} ${graph.m}`,
+    ...graph.edges.map((e) => (graph.weighted ? `${e.u} ${e.v} ${e.w}` : `${e.u} ${e.v}`)),
+  ];
+  return lines.join("\n");
+}
+
+function buildRootSequence(n: number, start: number, fullGraph: boolean): number[] {
+  if (!fullGraph) return [start];
+  const seq = [start];
+  for (let u = 1; u <= n; u++) {
+    if (u !== start) seq.push(u);
+  }
+  return seq;
+}
+
+function formatQueueWithDuplicates(q: number[]): string {
+  if (!q.length) return "[ rỗng ]";
+  const seen = new Set<number>();
+  const dupSet = new Set<number>();
+  const tokens = q.map((v) => {
+    if (seen.has(v)) {
+      dupSet.add(v);
+      return `${v}(trùng)`;
+    }
+    seen.add(v);
+    return String(v);
+  });
+  const suffix = dupSet.size > 0 ? ` · ⚠ trùng: ${Array.from(dupSet).join(", ")}` : "";
+  return `[ ${tokens.join(", ")} ]${suffix}`;
+}
+
+function formatStackWithDuplicates(st: number[]): string {
+  if (!st.length) return "[ rỗng ]";
+  const lastIdx = new Map<number, number>();
+  const counts = new Map<number, number>();
+  for (let i = 0; i < st.length; i++) {
+    lastIdx.set(st[i], i);
+    counts.set(st[i], (counts.get(st[i]) ?? 0) + 1);
+  }
+  const dupSet = new Set<number>();
+  const tokens = st.map((v, i) => {
+    if ((counts.get(v) ?? 0) > 1) {
+      dupSet.add(v);
+      return i === lastIdx.get(v) ? `${v}` : `${v}(trùng)`;
+    }
+    return String(v);
+  });
+  const suffix = dupSet.size > 0 ? ` · ⚠ trùng: ${Array.from(dupSet).join(", ")}` : "";
+  return `[ ${tokens.join(", ")} ]${suffix}`;
+}
+
 /* ============================================================================
-   2. BFS (QUEUE FIFO + TREE EDGES parent[])
+   2. BFS (VARIANT enqueue: tối ưu vs VARIANT dequeue: Video Thầy Thức)
    ============================================================================ */
 
-export function buildBfsSteps(custom?: CustomGraphInput, startVertex?: number): AlgoRunResult {
+export function buildBfsSteps(
+  custom?: CustomGraphInput,
+  startVertex?: number,
+  variant: BfsVariant = "enqueue",
+  fullGraph = false,
+): AlgoRunResult {
   const n = custom ? custom.n : 7;
   const directed = custom ? custom.directed : false;
   const nodesPos = custom ? custom.nodes : TRAV_NODES;
@@ -617,6 +833,236 @@ export function buildBfsSteps(custom?: CustomGraphInput, startVertex?: number): 
   const order: number[] = [];
   const treeSet = new Set<string>();
   const steps: AlgoStep[] = [];
+  const roots = buildRootSequence(n, s, fullGraph);
+
+  let components = 0;
+  let queueIterations = 0;
+  let duplicateSkips = 0;
+
+  if (variant === "dequeue") {
+    const code = fullGraph
+      ? [
+          "1: for (int i = 1; i <= G->n; i++) { mark[i] = 0; parent[i] = -1; }",
+          "2: for (int r = 1; r <= G->n; r++) if (!mark[r]) { // BPLT mới",
+          "3:     push_queue(&Q, r); parent[r] = 0; // CHƯA đánh dấu mark[r] = 1",
+          "4:     while (!empty(&Q)) {",
+          "5:         int u = top(&Q); pop(&Q);",
+          "6:         if (mark[u]) continue; // Bỏ qua bản sao trùng trong Queue",
+          '7:         mark[u] = 1; printf("%d\\n", u);',
+          "8:         for (int v = 1; v <= G->n; v++) if (G->A[u][v] > 0 && !mark[v]) {",
+          "9:             push_queue(&Q, v);",
+          "10:            if (parent[v] == -1) parent[v] = u; // GIỮ cha đầu (FIFO)!",
+          "11:        }",
+          "12:    }",
+          "13: }",
+        ]
+      : [
+          "1: for (int i = 1; i <= G->n; i++) { mark[i] = 0; parent[i] = -1; }",
+          "2: push_queue(&Q, s); parent[s] = 0; // CHƯA đánh dấu mark[s] = 1!",
+          "3: while (!empty(&Q)) {",
+          "4:     int u = top(&Q); pop(&Q);",
+          "5:     if (mark[u]) continue; // Bỏ qua bản sao trùng trong Queue!",
+          '6:     mark[u] = 1; printf("%d\\n", u);',
+          "7:     for (int v = 1; v <= G->n; v++) if (G->A[u][v] > 0 && !mark[v]) {",
+          "8:         push_queue(&Q, v);",
+          "9:         if (parent[v] == -1) parent[v] = u; // GIỮ cha đầu (FIFO)!",
+          "10:    }",
+          "11: }",
+        ];
+
+    const L = fullGraph
+      ? { init: 1, pushRoot: 3, popSkip: 6, visit: 7, pushNbr: 9, parentGuard: 10, end: 13 }
+      : { init: 1, pushRoot: 2, popSkip: 5, visit: 6, pushNbr: 8, parentGuard: 9, end: 11 };
+
+    const legend: LegendItem[] = [
+      { tone: "warn", text: "Đỉnh u vừa lấy ra (Dequeue)" },
+      { tone: "brand", text: "Đang chờ trong Queue (có thể trùng)" },
+      { tone: "ok", text: "Đã duyệt (mark=1) & Cạnh cây BFS" },
+      { tone: "err", text: "Bỏ qua bản sao trùng (mark[u]=1)" },
+    ];
+
+    const snap = (
+      cur: number | null,
+      activeEdge: [number, number] | null,
+      msg: string,
+      line: number,
+      skippedDup = false,
+    ) => {
+      const nodes: GraphNodeSnapshot[] = nodesPos.map((nd) => {
+        let state: NodeVisualState = "idle";
+        if (nd.id === cur) state = skippedDup ? "err" : "current";
+        else if (mark[nd.id]) state = "ok";
+        else if (q.includes(nd.id)) state = "queued";
+        return {
+          id: String(nd.id),
+          label: String(nd.id),
+          x: nd.x,
+          y: nd.y,
+          state,
+          botBadge:
+            parent[nd.id] !== -1
+              ? parent[nd.id] === 0
+                ? "gốc (p=0)"
+                : `p=${parent[nd.id]}`
+              : undefined,
+          botTone: parent[nd.id] === 0 ? "brand" : "muted",
+        };
+      });
+
+      const edges: GraphEdgeSnapshot[] = edgesRaw.map(({ u, v }, idx) => {
+        const k1 = `${u}-${v}`;
+        const k2 = `${v}-${u}`;
+        let state: EdgeVisualState = "idle";
+        if (edgeMatchesUndirected(activeEdge, u, v, directed)) state = "active";
+        else if (treeSet.has(k1) || (!directed && treeSet.has(k2))) state = "tree";
+        return { id: `e-${idx}`, u: String(u), v: String(v), state, directed };
+      });
+
+      const vars: VarItem[] = [
+        { name: "Queue (FIFO — bản sao trùng)", val: formatQueueWithDuplicates(q) },
+        {
+          name: "Số vòng lặp Queue",
+          val: `${queueIterations} lần lấy (${duplicateSkips} bản sao trùng bỏ qua)`,
+        },
+        { name: "Thứ tự duyệt", val: order.length ? order.join(" → ") : "—" },
+        { name: "Mảng parent[]", val: formatRangeArray(n, (i) => String(parent[i])) },
+      ];
+      if (fullGraph) {
+        vars.push({
+          name: "Số BPLT",
+          val: `${components} (đã duyệt ${order.length}/${n} đỉnh)`,
+        });
+      }
+
+      steps.push({ nodes, edges, directed, msg, line, legend, vars });
+    };
+
+    for (const root of roots) {
+      if (mark[root]) continue;
+      components++;
+      q.push(root);
+      parent[root] = 0;
+      snap(
+        null,
+        null,
+        fullGraph
+          ? `BPLT #${components}: Khởi tạo BFS từ đỉnh ${root} → push_queue(&Q, ${root}), parent[${root}] = 0 (CHƯA đánh dấu mark[${root}] = 1 cho tới lúc lấy ra!).`
+          : `Khởi tạo BFS (Video Thầy Thức): đặt parent[] = -1, push_queue(&Q, ${root}), parent[${root}] = 0. Chú ý: CHƯA gán mark[${root}] = 1!`,
+        L.pushRoot,
+      );
+
+      while (q.length > 0) {
+        const u = q.shift()!;
+        queueIterations++;
+        if (mark[u]) {
+          duplicateSkips++;
+          snap(
+            u,
+            null,
+            `Vòng lặp #${queueIterations}: lấy u = ${u} khỏi Queue nhưng mark[${u}] == 1 (đỉnh trùng bị đẩy nhiều lần!) → if (mark[${u}]) continue; bỏ qua!`,
+            L.popSkip,
+            true,
+          );
+          continue;
+        }
+
+        mark[u] = 1;
+        order.push(u);
+        snap(
+          u,
+          parent[u] > 0 ? [parent[u], u] : null,
+          `Vòng lặp #${queueIterations}: lấy u = ${u} khỏi Queue → chưa thăm ⇒ chốt mark[${u}] = 1, in ${u}.`,
+          L.visit,
+        );
+
+        for (const v of adj[u]) {
+          if (!mark[v]) {
+            const alreadyInQ = q.includes(v);
+            const prevParent = parent[v];
+            q.push(v);
+            if (prevParent === -1) {
+              parent[v] = u;
+              treeSet.add(`${u}-${v}`);
+              snap(
+                u,
+                [u, v],
+                `Đỉnh kề v = ${v} có mark[${v}] == 0 → push_queue(&Q, ${v}); vì parent[${v}] == -1 nên gán parent[${v}] = ${u} (lần đầu phát hiện).`,
+                L.parentGuard,
+              );
+            } else {
+              snap(
+                u,
+                [u, v],
+                `Đỉnh kề v = ${v} vẫn có mark[${v}] == 0${alreadyInQ ? " (đã nằm trong Queue!)" : ""} → vẫn đẩy bản sao trùng ${v} vào Queue, NHƯNG parent[${v}] == ${prevParent} ≠ -1 nên GIỮ NGUYÊN cha đầu tiên (KHÔNG ghi đè như DFS Stack)!`,
+                L.parentGuard,
+              );
+            }
+          }
+        }
+      }
+    }
+
+    const unvisited = Array.from({ length: n }, (_, i) => i + 1).filter((i) => !mark[i]);
+    const extraNote = unvisited.length
+      ? ` (Còn ${unvisited.length} đỉnh chưa tới được từ ${s}: ${unvisited.join(", ")} — bật "Duyệt toàn đồ thị" để duyệt đủ!)`
+      : fullGraph
+        ? ` Tổng cộng ${components} BPLT.`
+        : "";
+    snap(
+      null,
+      null,
+      `Queue rỗng → kết thúc BFS (Dequeue)! Thứ tự: ${order.join(" → ")} sau ${queueIterations} vòng lặp while (${duplicateSkips} lần bỏ qua bản sao trùng).${extraNote}`,
+      L.end,
+    );
+
+    return {
+      mode: "bfs",
+      variant: "dequeue",
+      title: fullGraph
+        ? `BFS toàn đồ thị (Đánh dấu lúc Dequeue — Video Thầy Thức, ${components} BPLT)`
+        : `BFS từ đỉnh ${s} — Đánh dấu lúc Dequeue (Video Thầy Thức)`,
+      directed,
+      weighted: false,
+      code,
+      steps,
+      meta: {
+        order,
+        parent,
+        components,
+        queueIterations,
+        duplicateSkips,
+      },
+    };
+  }
+
+  // Variant "enqueue": mark at enqueue (optimal, no duplicates in Queue)
+  const code = fullGraph
+    ? [
+        "1: for (int i = 1; i <= G->n; i++) { mark[i] = 0; parent[i] = -1; }",
+        "2: for (int r = 1; r <= G->n; r++) if (!mark[r]) { // BPLT mới",
+        "3:     push_queue(&Q, r); mark[r] = 1; parent[r] = 0;",
+        "4:     while (!empty(&Q)) {",
+        '5:         int u = top(&Q); pop(&Q); printf("%d\\n", u);',
+        "6:         for (int v = 1; v <= G->n; v++) if (G->A[u][v] > 0 && !mark[v]) {",
+        "7:             mark[v] = 1; parent[v] = u; push_queue(&Q, v);",
+        "8:         }",
+        "9:     }",
+        "10: }",
+      ]
+    : [
+        "1: for (int i = 1; i <= G->n; i++) { mark[i] = 0; parent[i] = -1; }",
+        "2: push_queue(&Q, s); mark[s] = 1; parent[s] = 0;",
+        "3: while (!empty(&Q)) {",
+        '4:     int u = top(&Q); pop(&Q); printf("%d\\n", u);',
+        "5:     for (int v = 1; v <= G->n; v++) if (G->A[u][v] > 0 && !mark[v]) {",
+        "6:         mark[v] = 1; parent[v] = u; push_queue(&Q, v);",
+        "7:     }",
+        "8: }",
+      ];
+
+  const L = fullGraph
+    ? { pushRoot: 3, pop: 5, checkSkip: 6, pushNbr: 7, end: 10 }
+    : { pushRoot: 2, pop: 4, checkSkip: 5, pushNbr: 6, end: 8 };
 
   const legend: LegendItem[] = [
     { tone: "warn", text: "Đang xử lý u" },
@@ -636,8 +1082,13 @@ export function buildBfsSteps(custom?: CustomGraphInput, startVertex?: number): 
         x: nd.x,
         y: nd.y,
         state,
-        botBadge: parent[nd.id] !== -1 ? (nd.id === s ? "gốc (p=0)" : `p=${parent[nd.id]}`) : undefined,
-        botTone: nd.id === s ? "brand" : "muted",
+        botBadge:
+          parent[nd.id] !== -1
+            ? parent[nd.id] === 0
+              ? "gốc (p=0)"
+              : `p=${parent[nd.id]}`
+            : undefined,
+        botTone: parent[nd.id] === 0 ? "brand" : "muted",
       };
     });
 
@@ -650,89 +1101,103 @@ export function buildBfsSteps(custom?: CustomGraphInput, startVertex?: number): 
       return { id: `e-${idx}`, u: String(u), v: String(v), state, directed };
     });
 
-    steps.push({
-      nodes,
-      edges,
-      directed,
-      msg,
-      line,
-      legend,
-      vars: [
-        { name: "Queue (FIFO)", val: q.length ? `[ ${q.join(", ")} ]` : "[ rỗng ]" },
-        { name: "Thứ tự duyệt", val: order.length ? order.join(" → ") : "—" },
-        { name: "Mảng parent[]", val: formatRangeArray(n, (i) => String(parent[i])) },
-      ],
-    });
+    const vars: VarItem[] = [
+      { name: "Queue (FIFO)", val: q.length ? `[ ${q.join(", ")} ]` : "[ rỗng ]" },
+      { name: "Số vòng lặp Queue", val: `${queueIterations} lần lấy (0 bản sao trùng)` },
+      { name: "Thứ tự duyệt", val: order.length ? order.join(" → ") : "—" },
+      { name: "Mảng parent[]", val: formatRangeArray(n, (i) => String(parent[i])) },
+    ];
+    if (fullGraph) {
+      vars.push({
+        name: "Số BPLT",
+        val: `${components} (đã duyệt ${order.length}/${n} đỉnh)`,
+      });
+    }
+
+    steps.push({ nodes, edges, directed, msg, line, legend, vars });
   };
 
-  q.push(s);
-  mark[s] = 1;
-  parent[s] = 0;
-  snap(null, null, `Khởi tạo BFS từ đỉnh ${s}: đánh dấu mark[${s}] = 1, parent[${s}] = 0 và đưa ${s} vào Queue.`, 1);
+  for (const root of roots) {
+    if (mark[root]) continue;
+    components++;
+    q.push(root);
+    mark[root] = 1;
+    parent[root] = 0;
+    snap(
+      null,
+      null,
+      fullGraph
+        ? `BPLT #${components}: Đỉnh ${root} chưa thăm → đánh dấu mark[${root}] = 1, parent[${root}] = 0 và push_queue(&Q, ${root}).`
+        : `Khởi tạo BFS (đánh dấu lúc Enqueue): parent[] = -1, đánh dấu mark[${root}] = 1, parent[${root}] = 0 và đưa ${root} vào Queue.`,
+      L.pushRoot,
+    );
 
-  while (q.length > 0) {
-    const u = q.shift()!;
-    order.push(u);
-    snap(u, null, `Lấy đỉnh đầu hàng đợi u = ${u} ra duyệt (FIFO). In ra ${u}.`, 3);
-    for (const v of adj[u]) {
-      if (!mark[v]) {
-        mark[v] = 1;
-        parent[v] = u;
-        q.push(v);
-        treeSet.add(`${u}-${v}`);
-        snap(
-          u,
-          [u, v],
-          `Đỉnh kề v = ${v} chưa duyệt → đánh dấu mark[${v}] = 1, gán parent[${v}] = ${u} và đẩy ${v} vào cuối Queue.`,
-          5,
-        );
-      } else {
-        snap(
-          u,
-          [u, v],
-          `Xét đỉnh kề v = ${v}: mark[${v}] == 1 (đã thăm hoặc đã trong Queue) → bỏ qua.`,
-          4,
-        );
+    while (q.length > 0) {
+      const u = q.shift()!;
+      queueIterations++;
+      order.push(u);
+      snap(u, null, `Lấy đỉnh đầu hàng đợi u = ${u} ra duyệt (FIFO). In ra ${u}.`, L.pop);
+      for (const v of adj[u]) {
+        if (!mark[v]) {
+          mark[v] = 1;
+          parent[v] = u;
+          q.push(v);
+          treeSet.add(`${u}-${v}`);
+          snap(
+            u,
+            [u, v],
+            `Đỉnh kề v = ${v} chưa duyệt → đánh dấu ngay mark[${v}] = 1, gán parent[${v}] = ${u} và push_queue(&Q, ${v}).`,
+            L.pushNbr,
+          );
+        } else {
+          snap(
+            u,
+            [u, v],
+            `Xét đỉnh kề v = ${v}: mark[${v}] == 1 (đã thăm hoặc đã trong Queue) → bỏ qua.`,
+            L.checkSkip,
+          );
+        }
       }
     }
   }
 
   const unvisited = Array.from({ length: n }, (_, i) => i + 1).filter((i) => !mark[i]);
   const extraNote = unvisited.length
-    ? ` (Còn ${unvisited.length} đỉnh không tới được từ ${s}: ${unvisited.join(", ")}.)`
-    : "";
-  snap(null, null, `Queue rỗng → kết thúc BFS! Thứ tự duyệt: ${order.join(" → ")}.${extraNote}`, 7);
+    ? ` (Còn ${unvisited.length} đỉnh không tới được từ ${s}: ${unvisited.join(", ")} — bật "Duyệt toàn đồ thị" để duyệt đủ!)`
+    : fullGraph
+      ? ` Tổng cộng ${components} BPLT.`
+      : "";
+  snap(null, null, `Queue rỗng → kết thúc BFS! Thứ tự duyệt: ${order.join(" → ")}.${extraNote}`, L.end);
 
   return {
     mode: "bfs",
-    title: `BFS — Duyệt theo chiều rộng từ đỉnh ${s} (Hàng đợi Queue)`,
+    variant: "enqueue",
+    title: fullGraph
+      ? `BFS toàn đồ thị — Đánh dấu lúc Enqueue (${components} BPLT)`
+      : `BFS — Duyệt theo chiều rộng từ đỉnh ${s} (Đánh dấu lúc Enqueue)`,
     directed,
     weighted: false,
-    code: [
-      "1: enqueue(&Q, s); mark[s] = 1; parent[s] = 0;",
-      "2: while (!empty(&Q)) {",
-      '3:     int u = front(&Q); dequeue(&Q); printf("%d\\n", u);',
-      "4:     for (int v = 1; v <= G->n; v++) if (G->A[u][v] > 0 && !mark[v]) {",
-      "5:         mark[v] = 1; parent[v] = u; enqueue(&Q, v);",
-      "6:     }",
-      "7: }",
-    ],
+    code,
     steps,
     meta: {
       order,
       parent,
+      components,
+      queueIterations,
+      duplicateSkips: 0,
     },
   };
 }
 
 /* ============================================================================
-   3. DFS (VARIANT rec: Đệ quy 1→n vs VARIANT stack: Stack đẩy 1→n)
+   3. DFS (rec: Đệ quy Bản 2 | rec-outer: Đệ quy Bản 1 Thầy Thức | stack: Stack Thầy Thức)
    ============================================================================ */
 
 export function buildDfsSteps(
   variant: DfsVariant = "rec",
   custom?: CustomGraphInput,
   startVertex?: number,
+  fullGraph = false,
 ): AlgoRunResult {
   const n = custom ? custom.n : 7;
   const directed = custom ? custom.directed : false;
@@ -746,13 +1211,38 @@ export function buildDfsSteps(
   const order: number[] = [];
   const treeSet = new Set<string>();
   const steps: AlgoStep[] = [];
+  const roots = buildRootSequence(n, s, fullGraph);
+
+  let components = 0;
 
   if (variant === "rec") {
     const callStack: number[] = [];
+    let recursiveCalls = 0;
+
+    const code = fullGraph
+      ? [
+          "1: void DFS_Recursion(Graph *pG, int u, int p) {",
+          '2:     mark[u] = 1; parent[u] = p; printf("%d\\n", u);',
+          "3:     for (int v = 1; v <= pG->n; v++)",
+          "4:         if (pG->A[u][v] > 0 && !mark[v]) // Kiểm tra TRONG for (Bản 2)",
+          "5:             DFS_Recursion(pG, v, u);",
+          "6: }",
+          "7: for (int r = 1; r <= G.n; r++)",
+          "8:     if (!mark[r]) DFS_Recursion(&G, r, 0); // BPLT mới",
+        ]
+      : [
+          "1: void DFS_Recursion(Graph *pG, int u, int p) {",
+          '2:     mark[u] = 1; parent[u] = p; printf("%d\\n", u);',
+          "3:     for (int v = 1; v <= pG->n; v++)",
+          "4:         if (pG->A[u][v] > 0 && !mark[v]) // Kiểm tra TRONG for (Bản 2)",
+          "5:             DFS_Recursion(pG, v, u);",
+          "6: }",
+        ];
+
     const legend: LegendItem[] = [
       { tone: "warn", text: "Đỉnh u đang chạy" },
       { tone: "brand", text: "Đang mở trên Call Stack" },
-      { tone: "ok", text: "Đã xong nhánh" },
+      { tone: "ok", text: "Đã xong nhánh & Cây DFS" },
     ];
 
     const snap = (cur: number | null, activeEdge: [number, number] | null, msg: string, line: number) => {
@@ -767,7 +1257,13 @@ export function buildDfsSteps(
           x: nd.x,
           y: nd.y,
           state,
-          botBadge: parent[nd.id] !== -1 ? `p=${parent[nd.id]}` : undefined,
+          botBadge:
+            parent[nd.id] !== -1
+              ? parent[nd.id] === 0
+                ? "gốc (p=0)"
+                : `p=${parent[nd.id]}`
+              : undefined,
+          botTone: parent[nd.id] === 0 ? "brand" : "muted",
         };
       });
 
@@ -780,22 +1276,27 @@ export function buildDfsSteps(
         return { id: `e-${idx}`, u: String(u), v: String(v), state, directed };
       });
 
-      steps.push({
-        nodes,
-        edges,
-        directed,
-        msg,
-        line,
-        legend,
-        vars: [
-          { name: "Call Stack đệ quy", val: callStack.length ? callStack.join(" → ") : "[ trống ]" },
-          { name: "Thứ tự DFS Đệ quy", val: order.length ? order.join(" → ") : "—" },
-          { name: "Mảng parent[]", val: formatRangeArray(n, (i) => String(parent[i])) },
-        ],
-      });
+      const vars: VarItem[] = [
+        { name: "Call Stack đệ quy", val: callStack.length ? callStack.join(" → ") : "[ trống ]" },
+        {
+          name: "Số lời gọi đệ quy",
+          val: `${recursiveCalls} lần (Bản 2: tối đa n = ${n} lần, 0 lời gọi dư)`,
+        },
+        { name: "Thứ tự DFS Đệ quy", val: order.length ? order.join(" → ") : "—" },
+        { name: "Mảng parent[]", val: formatRangeArray(n, (i) => String(parent[i])) },
+      ];
+      if (fullGraph) {
+        vars.push({
+          name: "Số BPLT",
+          val: `${components} (đã duyệt ${order.length}/${n} đỉnh)`,
+        });
+      }
+
+      steps.push({ nodes, edges, directed, msg, line, legend, vars });
     };
 
     const dfs = (u: number, p: number) => {
+      recursiveCalls++;
       mark[u] = 1;
       parent[u] = p;
       order.push(u);
@@ -803,13 +1304,18 @@ export function buildDfsSteps(
       snap(
         u,
         p > 0 ? [p, u] : null,
-        `Gọi DFS(${u}, p=${p}): đánh dấu mark[${u}] = 1, in ${u}, xét đỉnh kề từ nhỏ tới lớn.`,
+        `Lời gọi #${recursiveCalls}: DFS_Recursion(${u}, p=${p}) — đánh dấu mark[${u}] = 1, parent[${u}] = ${p}, in ${u}, xét kề 1→n.`,
         2,
       );
       for (const v of adj[u]) {
         if (!mark[v]) {
           treeSet.add(`${u}-${v}`);
-          snap(u, [u, v], `Từ ${u} gặp đỉnh kề v = ${v} chưa duyệt → đi sâu ngay vào DFS(${v}, ${u})!`, 4);
+          snap(
+            u,
+            [u, v],
+            `Từ ${u} gặp đỉnh kề v = ${v} có !mark[${v}] → chỉ gọi đệ quy khi chưa thăm: DFS_Recursion(${v}, ${u})!`,
+            5,
+          );
           dfs(v, u);
         }
       }
@@ -822,39 +1328,283 @@ export function buildDfsSteps(
       );
     };
 
-    dfs(s, 0);
+    for (const root of roots) {
+      if (mark[root]) continue;
+      components++;
+      if (fullGraph) {
+        snap(
+          null,
+          null,
+          `BPLT #${components}: Vòng lặp ngoài phát hiện !mark[${root}] → gọi DFS_Recursion(&G, ${root}, 0).`,
+          8,
+        );
+      }
+      dfs(root, 0);
+    }
+
+    const unvisited = Array.from({ length: n }, (_, i) => i + 1).filter((i) => !mark[i]);
+    const extraNote = unvisited.length
+      ? ` (Còn ${unvisited.length} đỉnh chưa tới được từ ${s}: ${unvisited.join(", ")} — bật "Duyệt toàn đồ thị" để duyệt đủ!)`
+      : fullGraph
+        ? ` Tổng cộng ${components} BPLT.`
+        : "";
+    snap(
+      null,
+      null,
+      `Hoàn tất DFS Đệ quy Bản 2! Thứ tự: ${order.join(" → ")}. Tổng số lời gọi đệ quy = ${recursiveCalls} (đúng bằng số đỉnh đã thăm).${extraNote}`,
+      fullGraph ? 8 : 6,
+    );
+
     return {
       mode: "dfs",
       variant: "rec",
-      title: `DFS Đệ quy từ đỉnh ${s} (đi sâu nhánh nhỏ nhất trước: ${order.join(" → ")})`,
+      title: fullGraph
+        ? `DFS Đệ quy Bản 2 toàn đồ thị (${recursiveCalls} lần gọi, ${components} BPLT)`
+        : `DFS Đệ quy Bản 2 từ đỉnh ${s} (trong for — ${recursiveCalls} lần gọi: ${order.join(" → ")})`,
       directed,
       weighted: false,
-      code: [
-        "1: void dfs(Graph *pG, int u, int p) {",
-        '2:     mark[u] = 1; parent[u] = p; printf("%d\\n", u);',
-        "3:     for (int v = 1; v <= pG->n; v++)",
-        "4:         if (pG->A[u][v] > 0 && !mark[v])",
-        "5:             dfs(pG, v, u);",
-        "6: }",
-      ],
+      code,
       steps,
-      meta: { order, parent },
+      meta: { order, parent, recursiveCalls, earlyReturns: 0, components },
     };
   }
 
-  // Stack LIFO pushing 1..n (classic CT175!)
-  const stArr: { u: number; p: number }[] = [{ u: s, p: 0 }];
+  if (variant === "rec-outer") {
+    const callStack: number[] = [];
+    let recursiveCalls = 0;
+    let earlyReturns = 0;
+
+    const code = fullGraph
+      ? [
+          "1: void DFS_Recursion(Graph *pG, int u, int p) {",
+          "2:     if (mark[u] == 1) return; // Kiểm tra NGOÀI for (Bản 1 Thầy Thức)",
+          '3:     mark[u] = 1; parent[u] = p; printf("%d\\n", u);',
+          "4:     for (int v = 1; v <= pG->n; v++)",
+          "5:         if (pG->A[u][v] > 0) // Gọi đệ quy MỌI đỉnh kề!",
+          "6:             DFS_Recursion(pG, v, u);",
+          "7: }",
+          "8: for (int r = 1; r <= G.n; r++)",
+          "9:     if (!mark[r]) DFS_Recursion(&G, r, 0); // BPLT mới",
+        ]
+      : [
+          "1: void DFS_Recursion(Graph *pG, int u, int p) {",
+          "2:     if (mark[u] == 1) return; // Kiểm tra NGOÀI for (Bản 1 Thầy Thức)",
+          '3:     mark[u] = 1; parent[u] = p; printf("%d\\n", u);',
+          "4:     for (int v = 1; v <= pG->n; v++)",
+          "5:         if (pG->A[u][v] > 0) // Gọi đệ quy MỌI đỉnh kề!",
+          "6:             DFS_Recursion(pG, v, u);",
+          "7: }",
+        ];
+
+    const legend: LegendItem[] = [
+      { tone: "warn", text: "Đỉnh u đang chạy" },
+      { tone: "brand", text: "Đang mở trên Call Stack" },
+      { tone: "ok", text: "Đã thăm & Cây DFS" },
+      { tone: "err", text: "Gọi dư (mark[u]==1 → return sớm)" },
+    ];
+
+    const snap = (
+      cur: number | null,
+      activeEdge: [number, number] | null,
+      msg: string,
+      line: number,
+      isEarlyReturn = false,
+    ) => {
+      const nodes: GraphNodeSnapshot[] = nodesPos.map((nd) => {
+        let state: NodeVisualState = "idle";
+        if (nd.id === cur) state = isEarlyReturn ? "err" : "current";
+        else if (callStack.includes(nd.id)) state = "queued";
+        else if (mark[nd.id]) state = "ok";
+        return {
+          id: String(nd.id),
+          label: String(nd.id),
+          x: nd.x,
+          y: nd.y,
+          state,
+          botBadge:
+            parent[nd.id] !== -1
+              ? parent[nd.id] === 0
+                ? "gốc (p=0)"
+                : `p=${parent[nd.id]}`
+              : undefined,
+          botTone: parent[nd.id] === 0 ? "brand" : "muted",
+        };
+      });
+
+      const edges: GraphEdgeSnapshot[] = edgesRaw.map(({ u, v }, idx) => {
+        const k1 = `${u}-${v}`;
+        const k2 = `${v}-${u}`;
+        let state: EdgeVisualState = "idle";
+        if (edgeMatchesUndirected(activeEdge, u, v, directed)) {
+          state = isEarlyReturn ? "err" : "active";
+        } else if (treeSet.has(k1) || (!directed && treeSet.has(k2))) {
+          state = "tree";
+        }
+        return { id: `e-${idx}`, u: String(u), v: String(v), state, directed };
+      });
+
+      const vars: VarItem[] = [
+        { name: "Call Stack đệ quy", val: callStack.length ? callStack.join(" → ") : "[ trống ]" },
+        {
+          name: "Số lời gọi đệ quy",
+          val: `${recursiveCalls} lần (${earlyReturns} lần return sớm vì mark[u]==1)`,
+        },
+        { name: "Thứ tự DFS Đệ quy", val: order.length ? order.join(" → ") : "—" },
+        { name: "Mảng parent[]", val: formatRangeArray(n, (i) => String(parent[i])) },
+      ];
+      if (fullGraph) {
+        vars.push({
+          name: "Số BPLT",
+          val: `${components} (đã duyệt ${order.length}/${n} đỉnh)`,
+        });
+      }
+
+      steps.push({ nodes, edges, directed, msg, line, legend, vars });
+    };
+
+    const dfsOuter = (u: number, p: number) => {
+      recursiveCalls++;
+      if (mark[u] === 1) {
+        earlyReturns++;
+        snap(
+          u,
+          p > 0 ? [p, u] : null,
+          `Lời gọi #${recursiveCalls}: DFS_Recursion(${u}, p=${p}) → mark[${u}] == 1 (đã thăm!) ⇒ return sớm ngay! (Đã gọi dư ${earlyReturns} lần)`,
+          2,
+          true,
+        );
+        return;
+      }
+
+      mark[u] = 1;
+      parent[u] = p;
+      order.push(u);
+      if (p > 0) treeSet.add(`${p}-${u}`);
+      callStack.push(u);
+      snap(
+        u,
+        p > 0 ? [p, u] : null,
+        `Lời gọi #${recursiveCalls}: DFS_Recursion(${u}, p=${p}) → chưa thăm ⇒ mark[${u}] = 1, parent[${u}] = ${p}, in ${u}.`,
+        3,
+      );
+
+      for (const v of adj[u]) {
+        snap(
+          u,
+          [u, v],
+          `Từ ${u} gặp láng giềng v = ${v}: Bản 1 KHÔNG kiểm tra !mark[${v}] trước for → gọi thẳng DFS_Recursion(${v}, ${u})!`,
+          6,
+        );
+        dfsOuter(v, u);
+      }
+
+      callStack.pop();
+      snap(
+        callStack[callStack.length - 1] ?? null,
+        null,
+        `Hết mọi láng giềng của ${u} → quay lui (backtrack).`,
+        7,
+      );
+    };
+
+    for (const root of roots) {
+      if (mark[root]) continue;
+      components++;
+      if (fullGraph) {
+        snap(
+          null,
+          null,
+          `BPLT #${components}: Vòng lặp ngoài phát hiện !mark[${root}] → gọi DFS_Recursion(&G, ${root}, 0).`,
+          9,
+        );
+      }
+      dfsOuter(root, 0);
+    }
+
+    const unvisited = Array.from({ length: n }, (_, i) => i + 1).filter((i) => !mark[i]);
+    const extraNote = unvisited.length
+      ? ` (Còn ${unvisited.length} đỉnh chưa tới được từ ${s}: ${unvisited.join(", ")} — bật "Duyệt toàn đồ thị" để duyệt đủ!)`
+      : fullGraph
+        ? ` Tổng cộng ${components} BPLT.`
+        : "";
+    const formulaText = directed
+      ? `${recursiveCalls} lần gọi (gồm ${earlyReturns} lần return sớm)`
+      : `${recursiveCalls} lần gọi = ${components} + 2m (gồm ${earlyReturns} lần return sớm, so với Bản 2 chỉ gọi ${order.length} lần!)`;
+    snap(
+      null,
+      null,
+      `Hoàn tất DFS Đệ quy Bản 1 (Thầy Thức)! Thứ tự: ${order.join(" → ")}. Tổng cộng ${formulaText}.${extraNote}`,
+      fullGraph ? 9 : 7,
+    );
+
+    return {
+      mode: "dfs",
+      variant: "rec-outer",
+      title: fullGraph
+        ? `DFS Đệ quy Bản 1 toàn đồ thị (${recursiveCalls} lần gọi = ${components}+2m, ${components} BPLT)`
+        : `DFS Đệ quy Bản 1 Thầy Thức từ đỉnh ${s} (ngoài for — ${recursiveCalls} lần gọi vs n=${order.length})`,
+      directed,
+      weighted: false,
+      code,
+      steps,
+      meta: { order, parent, recursiveCalls, earlyReturns, components },
+    };
+  }
+
+  // Variant "stack": Stack Thầy Thức (plain int Stack, push 1→n, overwrite parent[v] = u, skip duplicates on pop)
+  const stArr: number[] = [];
+  let duplicateSkips = 0;
+
+  const code = fullGraph
+    ? [
+        "1: for (int i = 1; i <= G->n; i++) { mark[i] = 0; parent[i] = -1; }",
+        "2: for (int r = 1; r <= G->n; r++) if (!mark[r]) { // BPLT mới",
+        "3:     push_stack(&S, r); parent[r] = 0; // Stack int (KHÔNG cần Pair!)",
+        "4:     while (!empty(&S)) {",
+        "5:         int u = top(&S); pop(&S);",
+        "6:         if (mark[u]) continue; // Bỏ qua bản sao trùng trên Stack!",
+        '7:         mark[u] = 1; printf("%d\\n", u);',
+        "8:         for (int v = 1; v <= G->n; v++) if (G->A[u][v] > 0 && !mark[v]) {",
+        "9:             push_stack(&S, v); parent[v] = u; // Ghi đè parent[v] (LIFO)!",
+        "10:        }",
+        "11:    }",
+        "12: }",
+      ]
+    : [
+        "1: for (int i = 1; i <= G->n; i++) { mark[i] = 0; parent[i] = -1; }",
+        "2: push_stack(&S, s); parent[s] = 0; // Stack int (KHÔNG cần Pair!)",
+        "3: while (!empty(&S)) {",
+        "4:     int u = top(&S); pop(&S);",
+        "5:     if (mark[u]) continue; // Bỏ qua bản sao trùng trên Stack!",
+        '6:     mark[u] = 1; printf("%d\\n", u);',
+        "7:     for (int v = 1; v <= G->n; v++) if (G->A[u][v] > 0 && !mark[v]) {",
+        "8:         push_stack(&S, v); parent[v] = u; // Ghi đè parent[v] (LIFO)!",
+        "9:     }",
+        "10: }",
+      ];
+
+  const L = fullGraph
+    ? { pushRoot: 3, popSkip: 6, visit: 7, pushNbr: 9, end: 12 }
+    : { pushRoot: 2, popSkip: 5, visit: 6, pushNbr: 8, end: 10 };
+
   const legend: LegendItem[] = [
     { tone: "warn", text: "Đỉnh u vừa pop" },
-    { tone: "brand", text: "Đang nằm trên Stack" },
-    { tone: "ok", text: "Đã duyệt (mark=1)" },
+    { tone: "brand", text: "Đang nằm trên Stack (có thể trùng)" },
+    { tone: "ok", text: "Đã duyệt (mark=1) & Cạnh cây DFS" },
+    { tone: "err", text: "Bỏ qua bản sao trùng (mark[u]=1)" },
   ];
 
-  const snap = (cur: number | null, activeEdge: [number, number] | null, msg: string, line: number) => {
-    const inS = new Set(stArr.map((x) => x.u));
+  const snap = (
+    cur: number | null,
+    activeEdge: [number, number] | null,
+    msg: string,
+    line: number,
+    skippedDup = false,
+  ) => {
+    const inS = new Set(stArr);
     const nodes: GraphNodeSnapshot[] = nodesPos.map((nd) => {
       let state: NodeVisualState = "idle";
-      if (nd.id === cur) state = "current";
+      if (nd.id === cur) state = skippedDup ? "err" : "current";
       else if (mark[nd.id]) state = "ok";
       else if (inS.has(nd.id)) state = "queued";
       return {
@@ -863,7 +1613,13 @@ export function buildDfsSteps(
         x: nd.x,
         y: nd.y,
         state,
-        botBadge: parent[nd.id] !== -1 ? `p=${parent[nd.id]}` : undefined,
+        botBadge:
+          parent[nd.id] !== -1
+            ? parent[nd.id] === 0
+              ? "gốc (p=0)"
+              : `p=${parent[nd.id]}`
+            : undefined,
+        botTone: parent[nd.id] === 0 ? "brand" : "muted",
       };
     });
 
@@ -876,76 +1632,118 @@ export function buildDfsSteps(
       return { id: `e-${idx}`, u: String(u), v: String(v), state, directed };
     });
 
-    steps.push({
-      nodes,
-      edges,
-      directed,
-      msg,
-      line,
-      legend,
-      vars: [
-        {
-          name: "Stack (đỉnh ở bên PHẢI)",
-          val: stArr.length ? `[ ${stArr.map((x) => `${x.u}(p=${x.p})`).join(", ")} ]` : "[ rỗng ]",
-        },
-        { name: "Thứ tự DFS Stack", val: order.length ? order.join(" → ") : "—" },
-        { name: "Chú ý thầy Thức", val: "Đẩy 1→n vào Stack nên đỉnh LỚN nhất bị pop trước!" },
-      ],
-    });
+    const vars: VarItem[] = [
+      {
+        name: "Stack int (đỉnh ở bên PHẢI)",
+        val: formatStackWithDuplicates(stArr),
+      },
+      { name: "Thứ tự DFS Stack", val: order.length ? order.join(" → ") : "—" },
+      { name: "Mảng parent[]", val: formatRangeArray(n, (i) => String(parent[i])) },
+      {
+        name: "Bản sao trùng bỏ qua",
+        val: `${duplicateSkips} lần (nhờ if (mark[u]) continue;)`,
+      },
+    ];
+    if (fullGraph) {
+      vars.push({
+        name: "Số BPLT",
+        val: `${components} (đã duyệt ${order.length}/${n} đỉnh)`,
+      });
+    }
+
+    steps.push({ nodes, edges, directed, msg, line, legend, vars });
   };
 
-  snap(null, null, `Khởi tạo Stack chứa (u=${s}, p=0). Chú ý: CHƯA đánh dấu mark[${s}]=1 cho tới lúc pop!`, 1);
-  while (stArr.length > 0) {
-    const { u, p } = stArr.pop()!;
-    if (mark[u]) {
-      snap(u, null, `Pop (${u}, p=${p}) nhưng mark[${u}] == 1 (đã duyệt trước đó rồi) → bỏ qua!`, 3);
-      continue;
-    }
-    mark[u] = 1;
-    parent[u] = p;
-    order.push(u);
-    if (p > 0) treeSet.add(`${p}-${u}`);
-    snap(u, p > 0 ? [p, u] : null, `Pop (${u}, p=${p}): chưa duyệt → chốt mark[${u}]=1, parent[${u}]=${p}, in ${u}.`, 4);
-    const pushed: number[] = [];
-    for (const v of adj[u]) {
-      if (!mark[v]) {
-        stArr.push({ u: v, p: u });
-        pushed.push(v);
+  for (const root of roots) {
+    if (mark[root]) continue;
+    components++;
+    stArr.push(root);
+    parent[root] = 0;
+    snap(
+      null,
+      null,
+      fullGraph
+        ? `BPLT #${components}: Khởi tạo Stack int chứa đỉnh ${root}, parent[${root}] = 0 (CHƯA đánh dấu mark[${root}] = 1 cho tới lúc pop!).`
+        : `Khởi tạo Stack int (Thầy Thức — không cần Pair): push_stack(&S, ${root}), parent[${root}] = 0. Chú ý: CHƯA gán mark[${root}] = 1!`,
+      L.pushRoot,
+    );
+
+    while (stArr.length > 0) {
+      const u = stArr.pop()!;
+      if (mark[u]) {
+        duplicateSkips++;
+        snap(
+          u,
+          null,
+          `Pop u = ${u} nhưng mark[${u}] == 1 (bản sao trùng đã nằm sâu trong Stack) → if (mark[${u}]) continue; bỏ qua!`,
+          L.popSkip,
+          true,
+        );
+        continue;
       }
-    }
-    if (pushed.length > 0) {
+
+      mark[u] = 1;
+      order.push(u);
+      if (parent[u] > 0) treeSet.add(`${parent[u]}-${u}`);
       snap(
         u,
-        null,
-        `Đẩy các đỉnh kề chưa duyệt của ${u} theo thứ tự 1→n vào Stack: [${pushed.join(", ")}] ⇒ đỉnh ${pushed[pushed.length - 1]} nằm trên cùng!`,
-        6,
+        parent[u] > 0 ? [parent[u], u] : null,
+        `Pop u = ${u}: chưa duyệt → chốt mark[${u}] = 1, parent[${u}] = ${parent[u]}, in ${u}.`,
+        L.visit,
       );
+
+      const pushed: number[] = [];
+      const overwritten: string[] = [];
+      for (const v of adj[u]) {
+        if (!mark[v]) {
+          const prevP = parent[v];
+          if (prevP !== -1) {
+            overwritten.push(`parent[${v}]: ${prevP}→${u}`);
+          }
+          stArr.push(v);
+          parent[v] = u;
+          pushed.push(v);
+        }
+      }
+      if (pushed.length > 0) {
+        const owNote =
+          overwritten.length > 0
+            ? ` ⚠ Trùng trên Stack & ghi đè LIFO (${overwritten.join(", ")})!`
+            : ` Gán parent[v] = ${u}.`;
+        snap(
+          u,
+          null,
+          `Đẩy kề chưa duyệt của ${u} theo thứ tự 1→n vào Stack: [${pushed.join(", ")}] ⇒ đỉnh ${pushed[pushed.length - 1]} nằm trên cùng!${owNote}`,
+          L.pushNbr,
+        );
+      }
     }
   }
+
+  const unvisited = Array.from({ length: n }, (_, i) => i + 1).filter((i) => !mark[i]);
+  const extraNote = unvisited.length
+    ? ` (Còn ${unvisited.length} đỉnh chưa tới được từ ${s}: ${unvisited.join(", ")} — bật "Duyệt toàn đồ thị" để duyệt đủ!)`
+    : fullGraph
+      ? ` Tổng cộng ${components} BPLT.`
+      : "";
   snap(
     null,
     null,
-    `Stack rỗng → kết thúc! Thứ tự DFS Stack là ${order.join(" → ")} (đảo nhánh so với DFS Đệ quy!).`,
-    7,
+    `Stack rỗng → kết thúc! Thứ tự DFS Stack: ${order.join(" → ")} (${duplicateSkips} bản sao trùng bị bỏ qua).${extraNote}`,
+    L.end,
   );
 
   return {
     mode: "dfs",
     variant: "stack",
-    title: "DFS dùng Ngăn xếp (Stack — đẩy kề 1→n theo bài tập lý thuyết Tuần 2)",
+    title: fullGraph
+      ? `DFS Stack Thầy Thức toàn đồ thị (1→n, ghi đè parent[], ${components} BPLT)`
+      : `DFS Stack Thầy Thức từ đỉnh ${s} (Stack int, đẩy 1→n, ghi đè parent[v] = u)`,
     directed,
     weighted: false,
-    code: [
-      "1: push(&S, (Pair){s, 0});",
-      "2: while (!empty(&S)) {",
-      "3:     Pair cur = pop(&S); if (mark[cur.u]) continue;",
-      '4:     mark[cur.u] = 1; parent[cur.u] = cur.p; printf("%d\\n", cur.u);',
-      "5:     for (int v = 1; v <= G->n; v++)",
-      "6:         if (G->A[cur.u][v] > 0 && !mark[v]) push(&S, (Pair){v, cur.u});",
-      "7: }",
-    ],
+    code,
     steps,
-    meta: { order, parent },
+    meta: { order, parent, components, duplicateSkips },
   };
 }
 
@@ -2857,15 +3655,24 @@ export interface BuildAlgoOptions {
   customGraph?: CustomGraphInput;
   startVertex?: number;
   targetVertex?: number;
+  fullGraph?: boolean;
 }
 
 export function buildAlgoRun(mode: AlgoVizMode, options: BuildAlgoOptions = {}): AlgoRunResult {
-  const { variant, customGraph, startVertex, targetVertex } = options;
+  const { variant, customGraph, startVertex, targetVertex, fullGraph } = options;
   switch (mode) {
     case "bfs":
-      return buildBfsSteps(customGraph, startVertex);
-    case "dfs":
-      return buildDfsSteps((variant === "stack" ? "stack" : "rec"), customGraph, startVertex);
+      return buildBfsSteps(
+        customGraph,
+        startVertex,
+        variant === "dequeue" ? "dequeue" : "enqueue",
+        Boolean(fullGraph),
+      );
+    case "dfs": {
+      const dfsVariant: DfsVariant =
+        variant === "stack" ? "stack" : variant === "rec-outer" ? "rec-outer" : "rec";
+      return buildDfsSteps(dfsVariant, customGraph, startVertex, Boolean(fullGraph));
+    }
     case "color":
       return buildColorSteps((variant === "bipartite" ? "bipartite" : "cycle"), customGraph);
     case "tarjan":

@@ -127,24 +127,24 @@ describe("UniTU v2 subject registry & data integrity", () => {
     }
   });
 
-  it("preserves exact migrated counts for CT175 and enriches all 21 C lab exercises", async () => {
+  it("preserves exact migrated counts for CT175 and enriches all 25 C lab exercises", async () => {
     const bundle = await loadSubjectBundle("ct175");
     expect(bundle.chapters).toHaveLength(6);
     expect(bundle.lessons).toHaveLength(12);
     expect(Object.keys(bundle.diagrams ?? {})).toHaveLength(14);
     expect(bundle.labs).toHaveLength(6);
-    expect(bundle.mcq).toHaveLength(48);
-    expect(bundle.flashcards).toHaveLength(36);
+    expect(bundle.mcq).toHaveLength(54);
+    expect(bundle.flashcards).toHaveLength(41);
     expect(bundle.handbook?.tables).toHaveLength(2);
-    expect(bundle.handbook?.templates).toHaveLength(3);
-    expect(bundle.handbook?.errata).toHaveLength(12);
+    expect(bundle.handbook?.templates).toHaveLength(4);
+    expect(bundle.handbook?.errata).toHaveLength(14);
 
     const allExercises = (bundle.labs ?? []).flatMap((lab) => lab.exercises);
-    expect(allExercises).toHaveLength(21);
+    expect(allExercises).toHaveLength(25);
 
     const expectedIds = [
-      "b1-1", "b1-2", "b1-3", "b1-4", "b1-5",
-      "b2-1", "b2-2", "b2-3", "b2-4", "b2-5",
+      "b1-1", "b1-2", "b1-3", "b1-4", "b1-5", "b1-6",
+      "b2-0a", "b2-0b", "b2-0c", "b2-1", "b2-2", "b2-3", "b2-4", "b2-5",
       "b3-1", "b3-2", "b3-3", "b3-4",
       "b4-1", "b4-2", "b4-3",
       "b5-1", "b5-2",
@@ -182,6 +182,26 @@ describe("UniTU v2 subject registry & data integrity", () => {
     for (const tc of b15.testCases!) {
       expect(tc.files?.["dt1.txt"]).toBeTruthy();
     }
+
+    // Verify b1-6 (Thầy Thức Bài 1) provides dothi.txt for both playground & test cases
+    const b16 = allExercises.find((e) => e.id === "b1-6")!;
+    expect(b16.initialFiles?.["dothi.txt"]).toBeTruthy();
+    expect(b16.code).toContain('fopen("dothi.txt"');
+    expect(b16.code).toContain("element_at");
+    for (const tc of b16.testCases!) {
+      expect(tc.files?.["dothi.txt"]).toBeTruthy();
+    }
+
+    // Verify b2-0a, b2-0b, b2-0c & updated b2-1
+    const b20a = allExercises.find((e) => e.id === "b2-0a")!;
+    const b20b = allExercises.find((e) => e.id === "b2-0b")!;
+    const b20c = allExercises.find((e) => e.id === "b2-0c")!;
+    const b21 = allExercises.find((e) => e.id === "b2-1")!;
+    expect(b20a.testCases).toHaveLength(3);
+    expect(b20b.testCases).toHaveLength(3);
+    expect(b20c.testCases).toHaveLength(3);
+    expect(b20c.code).toContain("if (parent[v] == -1) parent[v] = u;");
+    expect(b21.code).toContain("parent[u] = -1;");
   });
 
   it("preserves exact migrated counts & context links for CT176", async () => {
